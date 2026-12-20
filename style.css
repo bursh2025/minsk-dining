@@ -297,6 +297,7 @@ dialog h2 { font: 600 42px/1.1 var(--serif); margin-right: 42px; letter-spacing:
 input { padding: 6px 12px; width: 100%; margin-top: 10px; }
 .notice:not(:empty) {
   position: fixed;
+  pointer-events: none;
   bottom: max(20px, env(safe-area-inset-bottom));
   left: 50%;
   translate: -50% 0;
@@ -358,6 +359,7 @@ noscript { display: grid; gap: 1em; }
   .city, .share { grid-row: 1; align-self: start; height: 44px; z-index: 1; font-size: 14px; gap: 6px; }
   .city { grid-column: 1; }
   .share { grid-column: 2; border: 0; padding: 0; }
+  .share:hover { color: var(--gold); background: transparent; }
   .city svg, .share svg { width: 18px; height: 18px; }
   .ornament { margin: 0; }
   .ornament::before, .ornament::after { display: none; }
