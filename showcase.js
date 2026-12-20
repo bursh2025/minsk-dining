@@ -88,7 +88,6 @@ function render(project, index) {
   collection.append(card);
 }
 
-projects.forEach(render);
 modal.querySelector('.close').addEventListener('click', () => modal.close());
 modal.addEventListener('click', (event) => {
   if (event.target === modal) modal.close();
@@ -96,16 +95,17 @@ modal.addEventListener('click', (event) => {
 
 let timeout;
 async function shareCollection() {
+  const url = canonical + window.location.hash;
   if (navigator.share && matchMedia('(pointer:coarse)').matches) {
     try {
-      await navigator.share({ title: 'Рестораны и кафе Минска', url: canonical });
+      await navigator.share({ title: document.title, url });
       return;
     } catch (error) {
       if (error.name === 'AbortError') return;
     }
   }
   try {
-    await navigator.clipboard.writeText(canonical);
+    await navigator.clipboard.writeText(url);
     const notice = document.querySelector('.notice');
     notice.textContent = 'Ссылка скопирована';
     clearTimeout(timeout);
@@ -115,7 +115,7 @@ async function shareCollection() {
     const field = element('input');
     field.readOnly = true;
     field.setAttribute('aria-label', 'Ссылка на страницу');
-    field.value = canonical;
+    field.value = url;
     field.addEventListener('click', () => field.select());
     choices.append(element('p', 'Скопируйте ссылку на подборку'), field);
     modal.showModal();
