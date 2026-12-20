@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf7f0">
+  <title>Рестораны и кафе Минска — Café de Paris, Michel, Milano, PAUL</title>
+  <meta name="description" content="Café de Paris, Michel, Milano и PAUL в Минске. Сайты ресторанов, кафе и пекарен, адреса и ссылки на карты.">
+  <link rel="canonical" href="https://bursh2025.github.io/minsk-dining/">
+  <meta property="og:url" content="https://bursh2025.github.io/minsk-dining/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ru_BY">
+  <meta property="og:title" content="Рестораны и кафе Минска">
+  <meta property="og:description" content="Café de Paris · Michel · Milano · PAUL">
+  <meta property="og:image" content="https://bursh2025.github.io/minsk-dining/images/preview.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Четыре проекта в Минске — Café de Paris, Michel, Milano и PAUL">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="images/cloche.svg">
+  <link rel="preload" href="fonts/Cormorant-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="projects.js"></script>
+  <script defer src="showcase.js"></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="icons" aria-hidden="true">
+    <symbol id="pin" viewBox="0 0 24 24">
+      <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.95"/>
+    </symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="share" viewBox="0 0 24 24">
+      <path d="M12 15V2m-5 5 5-5 5 5M7 10H4.5a1 1 0 0 0-1 1v9a1.5 1.5 0 0 0 1.5 1.5h14a1.5 1.5 0 0 0 1.5-1.5v-9a1 1 0 0 0-1-1H17"/>
+    </symbol>
+    <symbol id="x" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
+  </svg>
+
+  <header class="masthead">
+    <div class="city"><svg aria-hidden="true"><use href="#pin"/></svg>Минск</div>
+    <div class="heading">
+      <div class="ornament"><img src="images/cloche.svg" width="62" height="40" alt=""></div>
+      <h1>Рестораны и кафе</h1>
+    </div>
+    <button type="button" class="share" aria-label="Поделиться ссылкой" hidden>
+      <svg aria-hidden="true"><use href="#share"/></svg><span>Поделиться</span>
+    </button>
+  </header>
+
+  <main class="collection" aria-label="Проекты">
+    <noscript>
+      <a href="https://bursh2025.github.io/cafe-de-paris-minsk/">Café de Paris ↗</a>
+      <a href="https://bursh2025.github.io/michel-minsk/">Michel ↗</a>
+      <a href="https://bursh2025.github.io/milano-preview/">Milano ↗</a>
+      <a href="https://bursh2025.github.io/PAULL/">PAUL ↗</a>
+    </noscript>
+  </main>
+
+  <template id="card">
+    <article>
+      <div class="scene" aria-hidden="true"></div>
+      <div class="content">
+        <p class="category"></p>
+        <h2></h2>
+        <button class="location" type="button" aria-haspopup="dialog">
+          <svg aria-hidden="true"><use href="#pin"/></svg>
+          <span></span>
+          <svg aria-hidden="true"><use href="#chevron"/></svg>
+        </button>
+        <a class="visit" target="_blank" rel="noopener">
+          Открыть сайт <svg aria-hidden="true"><use href="#arrow"/></svg>
+        </a>
+      </div>
+    </article>
+  </template>
+
+  <template id="paris">
+    <img class="backdrop" src="images/bar.webp" alt="">
+    <div class="dish-position">
+      <img class="plate" src="images/plate-hand.webp" alt="">
+      <img class="fish" src="images/dish.webp" alt="">
+    </div>
+  </template>
+  <template id="michel">
+    <img class="backdrop" src="images/michel.webp" alt="">
+  </template>
+  <template id="milano">
+    <img class="backdrop" src="images/milano.webp" alt="">
+    <div class="pasta-position">
+      <svg class="strands" viewBox="0 0 340 260" aria-hidden="true">
+        <defs>
+          <path id="noodles" d="M154 64C148 97 164 141 150 178M170 58C176 96 165 136 174 172"/>
+        </defs>
+        <use href="#noodles" stroke="#98400c" stroke-width="4.3"/>
+        <use href="#noodles" stroke="#eb8927" stroke-width="3.15" x="-.45"/>
+        <use href="#noodles" stroke="#ffc65b" stroke-width="1.25" x="-1.1"/>
+      </svg>
+      <img class="fork" src="images/fork.webp" alt="">
+      <img class="pasta" src="images/pasta.webp" alt="">
+    </div>
+  </template>
+  <template id="paul">
+    <img class="croissant" src="images/croissant.webp" alt="">
+  </template>
+
+  <dialog aria-labelledby="modal-title">
+    <div class="panel">
+      <button type="button" class="close" aria-label="Закрыть" autofocus>
+        <svg aria-hidden="true"><use href="#x"/></svg>
+      </button>
+      <h2 id="modal-title"></h2>
+      <div class="choices"></div>
+    </div>
+  </dialog>
+  <div class="notice" role="status"></div>
+</body>
+</html>

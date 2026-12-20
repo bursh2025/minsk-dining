@@ -1,0 +1,82 @@
+/* Порядок в этом списке задаёт порядок на странице.
+   Для новой карточки с фотографией см. пример в README.md. */
+const projects = [
+  {
+    name: 'Café de Paris',
+    category: 'Французский ресторан',
+    url: 'https://bursh2025.github.io/cafe-de-paris-minsk/',
+    scene: 'paris',
+    logo: 'images/paris.svg',
+    locations: [
+      {
+        address: 'ул. Карла Маркса, 8',
+        note: 'В Яндекс Картах — ул. Володарского, 21',
+        yandex: 'https://yandex.by/maps/org/cafe_de_paris/1321672131/',
+        google: 'https://www.google.com/maps/search/?api=1&query=Caf%C3%A9+de+Paris%2C+Minsk&query_place_id=ChIJSbtlx8LP20YRRldHqKRFl2I'
+      }
+    ]
+  },
+  {
+    name: 'Michel',
+    category: 'Европейское кафе',
+    url: 'https://bursh2025.github.io/michel-minsk/',
+    scene: 'michel',
+    locations: [
+      {
+        address: 'ул. Карла Маркса, 9',
+        yandex: 'https://yandex.by/maps/org/michel/115601659483/',
+        google: 'https://www.google.com/maps/search/?api=1&query=53.8963%2C27.5537'
+      }
+    ]
+  },
+  {
+    name: 'Milano',
+    category: 'Итальянское кафе',
+    url: 'https://bursh2025.github.io/milano-preview/',
+    scene: 'milano',
+    locations: [
+      {
+        address: 'ул. Володарского, 19',
+        yandex: 'https://yandex.by/maps/org/milano/1393492015/',
+        google: 'https://www.google.com/maps/search/?api=1&query=53.8961346%2C27.5533408'
+      }
+    ]
+  },
+  {
+    name: 'PAUL',
+    category: 'Французские пекарни',
+    url: 'https://bursh2025.github.io/PAULL/',
+    scene: 'paul',
+    logo: 'images/paul.svg',
+    locations: [
+      {
+        address: 'ул. Интернациональная, 21',
+        yandex: 'https://yandex.by/maps/org/paul/106379170969/',
+        google: 'https://www.google.com/maps/search/?api=1&query=53.903647%2C27.558302'
+      },
+      {
+        address: 'ул. Карла Маркса, 17',
+        yandex: 'https://yandex.by/maps/org/paul/210637050046/',
+        google: 'https://www.google.com/maps/search/?api=1&query=53.896436%2C27.553947'
+      },
+      {
+        address: 'пр-т Независимости, 48',
+        note: 'В Яндекс Картах — б-р Мулявина, 2',
+        yandex: 'https://yandex.by/maps/org/paul/210720313594/',
+        google: 'https://www.google.com/maps/search/?api=1&query=53.91468%2C27.583085'
+      },
+      {
+        address: 'ул. Петра Мстиславца, 11',
+        note: 'ТРЦ Dana Mall, 1-й этаж',
+        yandex: 'https://yandex.by/maps/org/paul/192106098226/',
+        google: 'https://www.google.com/maps/search/?api=1&query=53.93397%2C27.653372'
+      },
+      {
+        address: 'пр-т Победителей, 65',
+        note: 'ТЦ «Замок», 1-й этаж',
+        yandex: 'https://yandex.by/maps/org/paul/174417984424/',
+        google: 'https://www.google.com/maps/search/?api=1&query=53.926223%2C27.518499'
+      }
+    ]
+  }
+];
