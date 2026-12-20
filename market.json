@@ -1,0 +1,96 @@
+{
+  "2026-12-21": {
+    "cards": {
+      "paris": {
+        "google": 4.3,
+        "yandex": 4.9,
+        "votes": 2364,
+        "reviews": 871,
+        "news": 29,
+        "photos": 315,
+        "menu": "16 декабря"
+      },
+      "michel": {
+        "google": 4.2,
+        "yandex": 4.8,
+        "votes": 1170,
+        "reviews": 490,
+        "news": 18,
+        "photos": 295,
+        "menu": "Давно не обновлялось"
+      },
+      "milano": {
+        "google": 4.4,
+        "yandex": 4.7,
+        "votes": 1393,
+        "reviews": 569,
+        "news": 44,
+        "photos": 414,
+        "menu": "3 декабря"
+      },
+      "paul-international": {
+        "google": 4.2,
+        "yandex": 4.7,
+        "votes": 4269,
+        "reviews": 1590,
+        "news": 14,
+        "photos": 438,
+        "menu": "Доставка · 17 декабря"
+      },
+      "paul-marx": {
+        "google": 3.1,
+        "yandex": 4.9,
+        "votes": 1608,
+        "reviews": 697,
+        "news": 16,
+        "photos": 287,
+        "menu": "Доставка · 17 декабря"
+      },
+      "paul-avenue": {
+        "google": 4,
+        "yandex": 4.9,
+        "votes": 1110,
+        "reviews": 458,
+        "news": 10,
+        "photos": 159,
+        "menu": "Доставка · 17 декабря"
+      },
+      "paul-dana": {
+        "google": 3.7,
+        "yandex": 4.4,
+        "votes": 83,
+        "reviews": 59,
+        "news": 11,
+        "photos": 59,
+        "menu": "Давно не обновлялось"
+      },
+      "paul-zamok": {
+        "google": 3.4,
+        "yandex": 4.5,
+        "votes": 119,
+        "reviews": 59,
+        "news": 11,
+        "photos": 55,
+        "menu": "Давно не обновлялось"
+      }
+    },
+    "audience": {
+      "paris": {
+        "instagram": "28K"
+      },
+      "michel": {
+        "instagram": "9,974",
+        "threads": "1.6K"
+      },
+      "milano": {
+        "instagram": "17K",
+        "threads": "2.6K"
+      },
+      "paul": {
+        "instagram": "14K",
+        "threads": "2.5K"
+      }
+    },
+    "summary": "В шести карточках Яндекса из восьми меню устарело или предназначено для доставки. Сначала проверить цены в зале и путь от карты до входа."
+  }
+}

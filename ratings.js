@@ -72,7 +72,7 @@ const reports = {
       }
     },
     networks: {
-      paul: ['Relax.by', 'https://paul-7.relax.by/', '2,0 из 5 · 202 отзыва по сети.']
+      paul: ['Relax.by', 'https://paul-7.relax.by/contacts/minsk/', '202 отзыва по пяти адресам. Оценки относятся к отдельным пекарням.']
     }
   }
 };

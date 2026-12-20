@@ -23,6 +23,10 @@ jobs:
     if: github.event_name != 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      matrix:
+        source: [ratings, audience]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,19 +35,26 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: npm ci --prefix collector --ignore-scripts --no-audit --no-fund
-      - run: node --test collector/test.mjs
-      - run: node collector/run.mjs ${{ inputs.preview && '--preview' || '' }}
+      - if: matrix.source == 'ratings'
+        run: |
+          npm ci --prefix collector --ignore-scripts --no-audit --no-fund
+          node --test collector/test.mjs
+          node collector/run.mjs ${{ inputs.preview && '--preview' || '' }}
+      - if: matrix.source == 'audience'
+        run: |
+          node --test collector/audience.test.mjs
+          node collector/audience.mjs ${{ inputs.preview && '--preview' || '' }}
       - uses: actions/upload-artifact@v4
         if: ${{ !inputs.preview }}
         with:
-          name: reading
-          path: weekly.json
+          name: reading-${{ matrix.source }}
+          path: ${{ matrix.source == 'ratings' && 'weekly.json' || 'collector/audience.tmp' }}
+          if-no-files-found: error
           retention-days: 7
 
   save:
     needs: collect
-    if: ${{ !inputs.preview && needs.collect.result == 'success' }}
+    if: ${{ always() && !cancelled() && !inputs.preview && github.ref == 'refs/heads/main' && github.event_name != 'push' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -53,15 +64,24 @@ jobs:
           ref: main
       - uses: actions/download-artifact@v4
         with:
-          name: reading
+          pattern: reading-*
+          merge-multiple: true
           path: incoming
       - run: |
-          node collector/merge.mjs incoming/weekly.json
+          saved=false
+          if test -f incoming/weekly.json && node collector/merge.mjs incoming/weekly.json; then
+            git add weekly.json
+            saved=true
+          fi
+          if test -f incoming/audience.tmp && node collector/audience.mjs --merge incoming/audience.tmp; then
+            git add market.json
+            saved=true
+          fi
+          test "$saved" = true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add weekly.json
           if ! git diff --cached --quiet; then
-            git commit -m "Update weekly public ratings"
+            git commit -m "Update weekly public ratings and audience"
             git push origin HEAD:main
           fi
 
@@ -75,9 +95,9 @@ jobs:
           ref: main
           persist-credentials: false
       - run: |
-          node --test collector/test.mjs
+          node --test collector/test.mjs collector/*.test.mjs
           mkdir site
-          cp -r index.html *.css *.js weekly.json images fonts site/
+          cp -r index.html *.css *.js weekly.json market.json images fonts site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

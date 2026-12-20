@@ -34,15 +34,17 @@ function draw() {
   const rows = network ? all.filter(p=>p.brand===network) : all;
   const heading = sites ? 'Рестораны и кафе' : current ? titleOf(current) : network ? network.name + ' · Пекарни' : 'Рейтинги и отзывы';
   const go = slug => linkTo(slug,date);
+  const analysis=!route || Object.hasOwn(sections,route);
+  reportRoot.classList.toggle('audit',analysis);
   document.title = heading + (sites?'':' · '+stamp(date)) + ' — Минск';
   const tabs = document.querySelectorAll('.masthead nav a');
   tabs.forEach((a,i)=>{
-    a.href=go(i?'sites':'overview');
-    if(i===Number(sites)) a.setAttribute('aria-current','page');
+    a.href=['#audit','#overview','#sites'][i];
+    if(i===(analysis?0:sites?2:1)) a.setAttribute('aria-current','page');
     else a.removeAttribute('aria-current');
   });
-  document.querySelector('.brand').href=go('overview');
   collection.hidden=!sites;
+  if(analysis)return drawAudit(route||'audit',when,all);
   if (sites && !collection.querySelector('article')) projects.forEach(render);
   const picker = days.length>1 ? '<select aria-label="Дата отчёта">'+days.map(d=>'<option value="'+d+'" '+(d===date?'selected':'')+'>'+stamp(d)+'</option>').join('')+'</select>' : '<time datetime="'+date+'">'+stamp(date)+'</time>';
   const dateBlock = '<div class="date"><span>Дата проверки</span>'+picker+'</div>';
@@ -55,7 +57,8 @@ function draw() {
   const branchNav = current && active.locations.length>1 ? '<nav class="branches" aria-label="Пекарни PAUL">'+all.filter(p=>p.brand===active).map(p=>filter(p.slug,p.short,p===current)).join('')+'</nav>':'';
   const intro = '<div class="intro"><h1 tabindex="-1">'+esc(heading)+'</h1>'+(sites?'':dateBlock)+'</div>';
   const method = '<details class="method"><summary>Как читать отчёт и откуда данные</summary><p>Дата обозначает день сбора данных. Первый отчёт составлен вручную 20.12.2026 по открытым карточкам и поисковым копиям. Следующие проверки автоматические. Цифры могут обновляться с задержкой. Указаны оценки по пятибалльной шкале.</p><p>Яндекс отдельно показывает число оценок и число отзывов. Они могут пересекаться, складывать их нельзя. Счётчик Google показываем только при наличии в карточке. В анализ попадают доступные отзывы Яндекса с датой публикации за шесть календарных месяцев до проверки включительно. Повторы и отзывы без даты исключаем. Первый обзор составлен вручную, автоматический подсчёт тем использует ключевые слова. Общие счётчики карт охватывают весь срок работы. Ссылки открывают актуальные страницы, поэтому цифры могут отличаться.</p></details>';
-  reportRoot.innerHTML = intro + (sites?'': filters + branchNav + timing(current?[current]:rows,date) + (current ? detail(current,date,data) : overview(rows,date,network,data)) + method);
+  const jump='<a class="jump" href="#audit'+(current?'/'+current.slug:network?'/paul':'')+'">Площадки, конкуренты и рекомендации →</a>';
+  reportRoot.innerHTML = intro + (sites?'': filters + branchNav + jump + timing(current?[current]:rows,date) + (current ? detail(current,date,data) : overview(rows,date,network,data)) + method);
   reportRoot.querySelector('.date select')?.addEventListener('change', e=>{location.hash=linkTo(route||'overview',e.target.value)});
   const sort=reportRoot.querySelector('#order');
   let ordered=rows;
@@ -114,7 +117,7 @@ function detail(p,date,data) {
   const maps='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q);
   const panel=(name,n,type,caption,link,label)=>'<section><h2>'+name+'</h2>'+score(n,type)+'<p>'+caption+'</p>'+out(link,label)+'</section>';
 
-  return '<div class="identity"><span>'+esc(p.place.address)+(p.place.note?' · '+esc(p.place.note):'')+'</span>'+out(p.brand.url,'Открыть сайт')+'</div>'+
+  return '<div class="identity"><span>'+esc(p.place.address)+(p.place.note?' · '+esc(p.place.note):'')+'</span>'+out(p.brand.url,'Демоверсия сайта')+'</div>'+
     '<div class="platforms">'+panel('Google Карты',p.google,'g',p.googleCount==null?'Число отзывов не подтверждено':'Количество — '+count(p.googleCount),maps,'Карточка в Google')+
     panel('Яндекс Карты',p.yandex,'y','Оценки — '+count(p.votes)+' · Отзывы — '+count(p.reviews),p.place.yandex+'reviews/','Отзывы в Яндексе')+'</div>'+
     trend(p,date)+guestReviews(p,date)+
@@ -126,4 +129,4 @@ window.addEventListener('hashchange',()=>{
   window.scrollTo(0,0);
   reportRoot.querySelector('h1').focus({preventScroll:true});
 });
-loadArchive();
+loadMarket().then(loadArchive);
