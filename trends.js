@@ -11,7 +11,9 @@ async function loadArchive(){
       if(date<=baseline||!/^\d{4}-\d\d-\d\d$/.test(date))continue;
       const base=reports[baseline],places={};
       for(const [id,p] of Object.entries(base.places)){
-        places[id]={...p,google:null,yandex:null,votes:null,reviews:null,...day[id]};
+        const a=day[id]?.analysis;
+        const verified=a?.from===reviewStart(date)?a:null;
+        places[id]={...p,praise:verified?.praise,attention:verified?.attention,check:verified?.check,reviewCount:verified?.size,google:null,yandex:null,votes:null,reviews:null,...day[id]};
       }
       reports[date]={places,networks:base.networks};
     }
@@ -57,11 +59,29 @@ function trend(p,date){
     const note=p[k]==null&&last>=0?'<small>Последнее значение · '+short(list[last])+' · '+format(values[last])+'</small>':'';
     return '<figure><figcaption>'+fields[k]+' <b>'+format(p[k])+change(p,date,k)+'</b></figcaption>'+(svg?'<svg viewBox="0 0 350 120" role="img" aria-label="'+fields[k]+' по датам">'+svg+'</svg>':'Нет подтверждённых данных')+note+'</figure>';
   }
-  const sample=p.sample;
   return '<section class="trend"><h2>Динамика по адресу</h2><p class="caption">'+(list.length===1?'Первая проверка. Для сравнения нужны две даты.':'Изменения к предыдущей проверке. Пропуски не соединяем. Разница счётчиков учитывает и удалённые отзывы.')+'</p><div>'+keys.map(chart).join('')+'</div>'+
     '<details><summary>История проверок · '+list.length+'</summary><div class="scroll"><table><thead><tr><th>Дата</th>'+keys.map(k=>'<th>'+fields[k]+'</th>').join('')+'</tr></thead><tbody>'+list.reverse().map(d=>{
       const r=reports[d].places[p.id];
       return '<tr><td><a href="'+linkTo(p.slug,d)+'">'+short(d)+'</a></td>'+keys.map(k=>'<td>'+(['google','yandex'].includes(k)?decimal:count)(r[k])+change({...r,id:p.id},d,k)+'</td>').join('')+'</tr>';
-    }).join('')+'</tbody></table></div></details></section>'+
-    (sample?'<aside class="extra"><strong>Темы отзывов Яндекса · '+stamp(date)+'</strong><p>Видимых отзывов в выборке — '+sample.size+'. Упоминания по ключевым словам могут пересекаться. '+Object.entries(sample.counts).map(([k,v])=>esc(k)+' — '+v).join(' · ')+'</p></aside>':'');
+    }).join('')+'</tbody></table></div></details></section>';
+}
+function reviewStart(day){
+  const d=new Date(day);
+  const first=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()-6,1));
+  const last=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0));
+  first.setUTCDate(Math.min(d.getUTCDate(),last.getUTCDate()));
+  return first.toISOString().slice(0,10);
+}
+function topics(sample){
+  return Object.entries(sample.counts).sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+' — '+v).join(' · ');
+}
+function guestReviews(p,date){
+  const start=reviewStart(date);
+  const sample=p.sample?.from===start?p.sample:null;
+  const n=p.reviewCount||sample?.size;
+  const info='<section class="themes"><h2>Отзывы гостей за 6 месяцев</h2><p class="caption">Яндекс Карты · '+stamp(start)+' — '+stamp(date)+(n?' · В выборке — '+n:'')+'</p>';
+  if(!n)return info+'<p>Для этой проверки нет доступных отзывов с подтверждённой датой. <a href="'+linkTo(p.slug,baseline)+'">Первый обзор от 20.12.2026 →</a></p></section>';
+  const notes=!p.reviewCount?[['Упоминания по темам',topics(sample)||'Нет совпадений по ключевым словам.'],['Как читать','Один отзыв может затрагивать несколько тем. Упоминание само по себе не означает похвалу или жалобу.']]:
+    [['Что хвалят',p.praise],['На что обращают внимание',p.attention],['Что проверить',p.check]];
+  return info+notes.map(([h,t])=>'<div><h3>'+esc(h)+'</h3><p>'+esc(t)+'</p></div>').join('')+'</section>';
 }

@@ -39,11 +39,31 @@ export const themes = {
   'Атмосфера': /интерьер|уют|атмосфер|музык|террас/i,
   'Цены': /дороговато|дорого|цен[аыуе]|стоимост/i
 };
-export function summarize(texts) {
-  const samples=[...new Set(texts.map(s=>s.trim()).filter(s=>s.length>=8))];
+export function since(day){
+  const date=new Date(day);
+  const start=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()-6,1));
+  const last=new Date(Date.UTC(start.getUTCFullYear(),start.getUTCMonth()+1,0));
+  start.setUTCDate(Math.min(date.getUTCDate(),last.getUTCDate()));
+  return start.toISOString().slice(0,10);
+}
+export function published(raw,day){
+  const iso=raw?.trim().match(/^(\d{4}-\d\d-\d\d)(?:T|$)/);
+  if(iso)return iso[1];
+  const m=raw?.trim().match(/^(\d{1,2})\s+([а-я]+)(?:\s+(\d{4}))?$/i);
+  if(!m)return '';
+  const month='января февраля марта апреля мая июня июля августа сентября октября ноября декабря'.split(' ').indexOf(m[2].toLowerCase())+1;
+  if(!month)return '';
+  return [m[3]||day.slice(0,4),String(month).padStart(2,'0'),m[1].padStart(2,'0')].join('-');
+}
+export function summarize(rows,day) {
+  const from=since(day);
+  const samples=[...new Set(rows.filter(r=>{
+    const d=published(r.date,day);
+    return d>=from && d<=day && Number.isFinite(Date.parse(d)) && new Date(d).toISOString().startsWith(d);
+  }).map(r=>r.text.trim().replace(/\s+/g,' ')).filter(Boolean))];
   if(!samples.length)return null;
   const counts=Object.fromEntries(Object.entries(themes).map(([k,re])=>[k,samples.filter(s=>re.test(s)).length]).filter(([,n])=>n));
-  return {size:samples.length,counts};
+  return {from,size:samples.length,counts};
 }
 export function validate(data) {
   for(const [date,day] of Object.entries(data)){
@@ -51,10 +71,15 @@ export function validate(data) {
     if(Object.keys(day).length!==locations.length)throw Error('Incorrect address count');
     for(const {id} of locations){
       const row=day[id];
-      if(!row || typeof row!=='object'||Array.isArray(row)||Object.keys(row).some(k=>![...metrics,'sample'].includes(k))) throw Error('Invalid location '+id);
+      if(!row || typeof row!=='object'||Array.isArray(row)||Object.keys(row).some(k=>![...metrics,'sample','analysis'].includes(k))) throw Error('Invalid location '+id);
+      if(row.analysis){
+        const a=row.analysis;
+        if(a.from!==since(date)||!Number.isSafeInteger(a.size)||a.size<1||Object.keys(a).length!==5||
+          ['praise','attention','check'].some(k=>typeof a[k]!=='string'||!a[k].trim()||a[k].length>500))throw Error('Invalid review analysis');
+      }
       if(row.sample){
         const {size,counts}=row.sample;
-        if(!Number.isSafeInteger(size)||size<1||Object.keys(row.sample).length!==2||
+        if(row.sample.from!==since(date)||!Number.isSafeInteger(size)||size<1||Object.keys(row.sample).length!==3||
            Object.entries(counts).some(([k,n])=>!Object.hasOwn(themes,k)||!Number.isSafeInteger(n)||n<1||n>size)) throw Error('Invalid sample');
       }
       for(const key of metrics){

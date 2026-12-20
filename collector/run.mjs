@@ -35,7 +35,14 @@ async function collect(provider){
         if(!google && values.reviews>values.votes)break;
         Object.assign(row,values);
         if(!google){
-          const sample=summarize(await page.locator('.business-review-view__body-text:visible').allInnerTexts());
+          const rows=await page.locator('.business-review-view:visible').evaluateAll(cards=>cards.map(card=>{
+            const date=card.querySelector('[itemprop="datePublished"],time[datetime]');
+            return {
+              date:date?.getAttribute('content')||date?.getAttribute('datetime')||card.querySelector('.business-review-view__date')?.innerText,
+              text:card.querySelector('.business-review-view__body-text, [itemprop="reviewBody"]')?.innerText||''
+            };
+          }));
+          const sample=summarize(rows,date);
           if(sample)row.sample=sample;
         }
         success++;
