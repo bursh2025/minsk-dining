@@ -43,6 +43,10 @@ async function collect(provider,page){
         if(google && !page.url().includes('/maps/place/'))continue;
         if(!google && !page.url().includes('/'+place.id+'/'))continue;
         const values=parse(text,place,provider,google?await googleLabels(page,place.phone):[]);
+        if(google&&values.googleCount==null&&/ограниченная версия Google Карт|limited (?:view|version) of Google Maps/i.test(text)){
+          console.warn('::warning::Google Карты открыты в ограниченном режиме. Для пропусков нужна проверка полных карточек в Chrome.');
+          return;
+        }
         if(values[field]==null)continue;
         row[field]=values[field];
         break;

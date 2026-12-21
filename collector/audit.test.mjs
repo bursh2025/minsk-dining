@@ -51,7 +51,10 @@ test('same-day counts never include votes or the network as a sixth PAUL',()=>{
   assert.equal(all.platforms[1].total,4795);
   assert.equal(all.platforms[2].total,476);
   assert.equal(countersFor(base,scope('paul')).platforms[2].total,202);
-  assert.equal(all.sum.total,5271+(all.platforms[0].total||0));
+  assert.equal(all.platforms[0].total,5868);
+  assert.equal(all.platforms[0].seen,8);
+  assert.equal(countersFor(base,scope('paul')).platforms[0].total,3104);
+  assert.equal(all.sum.total,11139);
   assert.equal(all.sum.change,null);
   assert.equal(all.prevDate,'2026-12-14');
 });

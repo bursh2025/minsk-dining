@@ -116,7 +116,7 @@ function reviewPage(k,list){
     '<div><span class="overline">За неделю</span><strong>'+weeklyDelta(sum)+'</strong><small>'+dateNote+'</small></div></div>'+
     '<div class="split"><section class="card"><div class="metric label"><span>Площадка</span><span>Всего</span><span>7 дней</span></div>'+table+
     (notes?'<p class="note">'+esc(notes)+'</p>':'')+
-    fold('Как считаем','Складываем публичные счётчики отзывов. Оценки без текста не добавляем отдельно. Изменение за 7 дней учитывает удалённые отзывы. Прочерк означает, что данных нет. У PAUL берём каждый адрес один раз.')+
+    fold('Как считаем','В Google берём число рядом со звёздами, включая оценки без текста. В Яндексе и на Relax.by берём счётчики отзывов. Каждый адрес PAUL учитываем один раз. Изменение за 7 дней учитывает и удалённые отзывы. Прочерк означает, что данных нет.')+
     '</section>'+(list.length===1?reviewLinks(list[0]):'<section class="card"><div class="metric label"><span>Адрес</span><span>Всего</span><span>7 дней</span></div>'+byPlace+'</section>')+'</div>';
 }
 function reviewLinks(p){

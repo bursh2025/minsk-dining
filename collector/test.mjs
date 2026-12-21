@@ -1,10 +1,28 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {locations,validate,parse,since} from './parse.mjs';
+import {locations,validate,parse,since,mskDay} from './parse.mjs';
+import {mergeGoogle} from './google.mjs';
 
 const cafe='PAUL\n3,1\nКафе\n8 029 329-97-75';
 const bakery=locations[4];
+
+test('full Maps card readings are checked against the exact branch and the star total',()=>{
+  const place={id:bakery.id,name:'Paul',address:'ул. Карла Маркса 17, Минск',phone:'8 029 329-97-75',
+    count:74,stars:[30,5,8,6,25]};
+  const reading=(...places)=>({date:mskDay(),places});
+  const merged=mergeGoogle({},reading(place));
+  assert.deepEqual(merged[mskDay()][bakery.id],{googleCount:74});
+  assert.equal(Object.keys(merged[mskDay()]).length,8);
+  assert.deepEqual(mergeGoogle(merged,reading(place)),merged);
+  assert.throws(()=>mergeGoogle(merged,reading({...place,count:75,stars:[31,5,8,6,25]})));
+  assert.throws(()=>mergeGoogle({},reading(place,place)));
+  assert.throws(()=>mergeGoogle({},{date:'2000-01-01',places:[place]}));
+  for(const field of [{name:'Другой'},{address:'Карла Маркса 170, Минск'},{address:'Карла Маркса 17, Брест'},
+    {phone:'8 029 177-22-12'},{count:75},{count:'74'},{stars:[74]},{stars:[75,-1,0,0,0]}]){
+    assert.throws(()=>mergeGoogle({},reading({...place,...field})));
+  }
+});
 
 test('Google accepts only explicit, exact counts for the correct branch',()=>{
   const text='PAUL\n3,1\n205 отзывов\n8 029 329-97-75';
