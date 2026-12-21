@@ -15,49 +15,71 @@ for(const file of ['projects.js','focus.js','counts.js','playbook.js','rivals.js
   run(read(file).split("root.addEventListener('click'")[0]);
 }
 run('weekly=archive;market=data');
-const {places,scope,route,countersFor,searchPage,reviewPage,platformsPage,planPage,months,priorities,routes,weeklyDelta,
-  playbook,overview,sheet,profile,groupAudience,rivals,rivalComparison,visibilityPage,hubData}
-  =run('({places,scope,route,countersFor,searchPage,reviewPage,platformsPage,planPage,months,priorities,routes,weeklyDelta,playbook,overview,sheet,profile,groupAudience,rivals,rivalComparison,visibilityPage,hubData})');
+const {places,scope,route,countersFor,strategyCard,reviewPage,platformOrder,planPage,months,priorities,routes,weeklyDelta,
+  playbook,overview,profile,groupAudience,rivals,rivalComparison,visibilityPage,hubData}
+  =run('({places,scope,route,countersFor,strategyCard,reviewPage,platformOrder,planPage,months,priorities,routes,weeklyDelta,playbook,overview,profile,groupAudience,rivals,rivalComparison,visibilityPage,hubData})');
+const brands=['paris','milano','michel','paul'];
+const paulKeys=['paul',...scope('paul').map(p=>p.slug)];
 
-test('three linked screens and four brand nodes share one central summary',()=>{
+test('all three tabs retain the four brands and the PAUL selector without linking to separate screens',()=>{
   assert.equal(places.length,8);
   assert.equal(scope('paul').length,5);
   assert.deepEqual([...places.map(p=>p.id)].sort(),locations.map(x=>x.id).sort());
   assert.deepEqual(Object.keys(routes),['strategy','reach','rivals']);
   assert.equal(read('index.html').match(/<nav[^>]+>[\s\S]+?<\/nav>/)[0].match(/<a /g).length,3);
-  for(const key of Object.keys(routes)){
-    const map=overview(key);
-    assert.equal(map.match(/class="node"/g).length,4);
-    assert.ok(map.includes('href="#'+key+'/all"'));
-    for(const brand of ['paris','michel','milano','paul'])assert.ok(map.includes('href="#'+key+'/'+brand+'"'));
-  }
-  for(const key of ['all','paul',...places.map(p=>p.slug)]){
-    for(const page of [...Object.keys(routes),'reviews','media','visibility','plan','platforms','tips','method','prompt','content']){
-      const html=sheet(page,key);
+  for(const tab of Object.keys(routes)){
+    for(const selected of paulKeys){
+      const html=overview(tab,selected);
       assert.doesNotMatch(html,/undefined|NaN|Сценарий расходов|История замеров/i);
-      assert.equal(html.includes('id="place"'),key.startsWith('paul'));
-      if(key.startsWith('paul'))for(const p of scope('paul'))assert.ok(html.includes('value="'+p.slug+'"'));
+      const nodes=html.match(/<[^>]+class="node"[^>]*>/g)||[];
+      assert.equal(nodes.length,4);
+      for(const brand of brands)assert.ok(nodes.some(n=>n.includes('data-brand="'+brand+'"')),tab+' / '+brand);
+      assert.doesNotMatch(html,/<a\b[^>]*class="(?:node|node-main|hub)"/);
+      const picker=html.match(/<select\b[^>]*id="place"[^>]*>[\s\S]*?<\/select>/g)||[];
+      assert.equal(picker.length,1);
+      for(const key of paulKeys)assert.ok(picker[0].includes('value="'+key+'"'));
+      const current=picker[0].match(/<option\b[^>]*\bselected\b[^>]*>/g)||[];
+      assert.equal(current.length,1);
+      assert.ok(current[0].includes('value="'+selected+'"'));
     }
-    const tiers=platformsPage(key);
-    assert.equal(tiers.match(/class="tier level/g).length,4);
-    assert.match(tiers,/Relax.by/);
-    const first=tiers.split('</span>')[1].split('</button>')[0];
-    assert.equal(first,key.startsWith('paul')?'Reels, TikTok и Shorts':key==='all'||key==='paris'?'Собственный сайт':'Instagram и короткие видео');
-    assert.equal(planPage(key).match(/<option /g).length,months.length);
-    if(key!=='all'){
-      assert.equal(playbook[key].seo.length,3);
-      assert.ok(playbook[key].prompt.length>100&&playbook[key].measure);
-      assert.match(visibilityPage(key),/Тест без бренда/);
-      assert.match(searchPage(key),/Страница сайта/);
-      assert.ok(priorities[key].page&&priorities[key].result);
-      assert.ok(tiers.includes('Собственный сайт'));
+  }
+});
+
+test('the strategy overview exposes each action, success measure and platform priorities',()=>{
+  for(const key of Object.keys(playbook)){
+    const html=overview('strategy',key.startsWith('paul')?key:'paul');
+    const card=strategyCard(key);
+    for(const field of ['test','measure']){
+      const value=playbook[key][field];
+      assert.ok(value&&card.includes(value)&&html.includes(value),key+' / '+field);
+    }
+    assert.ok(playbook[key].prompt.length>100);
+    const ranking=platformOrder(key);
+    assert.equal(ranking.length,4);
+    assert.ok(ranking.includes('Сайт')&&ranking.includes('Карты')&&ranking.includes('Relax.by'));
+    assert.equal(ranking[0],key.startsWith('paul')?'Reels и Shorts':key==='paris'?'Сайт':'Instagram');
+  }
+});
+
+test('the search overview includes the website plan, three queries per brand and every month',()=>{
+  for(const key of Object.keys(playbook)){
+    const html=overview('reach',key.startsWith('paul')?key:'paul');
+    assert.equal(playbook[key].seo.length,3);
+    for(const query of playbook[key].seo)assert.ok(html.includes(query),key+' / '+query);
+    for(const field of ['page','result','seo','aeo','geo']){
+      const value=priorities[key][field];
+      assert.ok(value&&html.includes(value),key+' / '+field);
     }
     if(scope(key).length===1)assert.ok(priorities[key].question);
   }
+  const plan=planPage(), overviewHtml=overview('reach');
   assert.equal(months.length,13);
-  months.forEach(([date,tag],i)=>{
+  assert.equal((plan.match(/<li\b/g)||[]).length,months.length);
+  assert.doesNotMatch(plan,/<select\b/);
+  months.forEach(([date,tag,title,task],i)=>{
     assert.equal(date,new Date(Date.UTC(2026,11+i)).toISOString().slice(0,7));
     assert.match(tag,/^(?:SEO|AEO|GEO)(?: · (?:AEO|GEO))*$/);
+    for(const text of [title,task])assert.ok(plan.includes(text)&&overviewHtml.includes(text),date+' / '+text);
   });
 });
 
@@ -81,6 +103,7 @@ test('audience is by brand, handles rounded numbers, duplicates and gaps',()=>{
 
 test('weekly totals flow into the hub and nodes, older ratings retain their date',()=>{
   try{
+    run("market={'2026-12-21':data['2026-12-21']}");
     run("weekly={'2026-12-21':archive['2026-12-21'],'2026-12-28':JSON.parse(JSON.stringify(archive['2026-12-21']))};weekly['2026-12-28']['115601659483'].reviews+=9");
     assert.match(hubData('strategy')[2],/\+9 за неделю/);
     assert.match(overview('strategy'),/Michel · [^"]+ · \+9 за неделю/);
@@ -90,7 +113,7 @@ test('weekly totals flow into the hub and nodes, older ratings retain their date
     assert.match(overview('strategy'),/Неполный срез/);
     run("weekly={}");
     assert.doesNotMatch(overview('strategy'),/NaN|undefined/);
-  }finally{run('weekly=archive')}
+  }finally{run('weekly=archive;market=data')}
 });
 
 test('same-day counts never include votes or the network as a sixth PAUL',()=>{
@@ -194,37 +217,46 @@ test('search baseline comes from the fixed non-brand query sample',()=>{
   assert.equal(queriesWith(url=>url.hostname==='relax.by'||url.hostname.endsWith('.relax.by')),first.relax[0]);
 });
 
-test('strategy includes linked reviews, profiles and address-specific maps',()=>{
+test('strategy includes inline review counts, profiles and address-specific map links',()=>{
   try{
     run("market={'2026-12-21':data['2026-12-21']}");
     const home=overview('strategy');
-    for(const key of ['paris','michel','milano','paul']){
-      assert.ok(home.includes('data-maps="'+key+'"')&&home.includes('href="#reviews/'+key+'"'));
+    assert.ok(home.includes('data-maps="paul"'));
+    for(const key of brands){
+      const card=strategyCard(key);
+      assert.match(card,/\breview-count\b/);
+      assert.match(card,/\bsocial-count\b/);
       const handle=scope(key)[0].brand.social;
-      assert.ok(home.includes('https://www.instagram.com/'+handle+'/'));
-      assert.ok(home.includes('https://www.threads.com/'+(key==='paris'?'search?q=':'@')+handle));
+      const ig='https://www.instagram.com/'+handle+'/';
+      const th='https://www.threads.com/'+(key==='paris'?'search?q=':'@')+handle;
+      for(const url of [ig,th])assert.ok(card.includes(url)&&home.includes(url),url);
     }
     for(const p of places){
-      const detail=sheet('strategy',p.slug);
-      assert.ok(detail.includes(p.yandex)&&detail.includes(p.google.replaceAll('&','&amp;')));
-      assert.ok(detail.includes('#media/'+p.slug)&&detail.includes('#reviews/'+p.slug));
+      const card=strategyCard(p.slug);
+      for(const url of [p.yandex,p.google.replaceAll('&','&amp;')]){
+        assert.ok(card.includes(url)&&home.includes(url),p.slug+' / '+url);
+      }
     }
     assert.equal(new Set(places.map(p=>p.google)).size,8);
-    assert.match(sheet('media','paris'),/Профиль Threads не подтверждён/);
+    assert.match(home,/Профиль Threads не подтверждён/);
     run("market={...market,'2026-12-28':{audience:{paris:{threads:'131'}}}}");
     assert.ok(overview('strategy').includes('https://www.threads.com/@cafedeparisminsk'));
   }finally{run('market=data')}
 });
 
 test('each brand and each PAUL address has sourced comparisons and a practical next step',()=>{
+  const html=overview('rivals');
   assert.equal(Object.keys(rivals).length,9);
+  assert.equal(Object.values(rivals).flat().length,13);
   for(const key of Object.keys(playbook)){
     assert.equal(rivals[key].length,key.startsWith('paul-')?1:2);
     for(const [i,c] of rivals[key].entries()){
-      const html=rivalComparison(key,i);
-      for(const field of ['edge','why','move','url'])assert.ok(c[field]&&html.includes(c[field]));
+      const comparison=rivalComparison(key,i);
+      for(const field of ['edge','why','move','url']){
+        assert.ok(c[field]&&comparison.includes(c[field])&&html.includes(c[field]),key+' / '+c.name+' / '+field);
+      }
       assert.equal(new URL(c.url).protocol,'https:');
-      assert.ok(sheet('rivals',key).includes(c.name));
+      assert.ok(html.includes(c.name));
     }
     if(key.startsWith('paul'))assert.match(playbook[key].prompt,/бариста/i);
   }
