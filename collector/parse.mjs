@@ -10,35 +10,45 @@ export const locations = [
 ].map(([id,path,name,address,phone])=>({id,path,name,address,phone}));
 
 export const mskDay = () => new Date(Date.now()+10800000).toISOString().slice(0,10);
-export const metrics = ['google','googleCount','yandex','votes','reviews'];
-const num = s => s == null ? null : Number(s.replace(/\s/g,'').replace(',','.'));
+export const metrics = ['googleCount','reviews','relax'];
+const legacyFields = ['google','yandex','votes','sample','analysis'];
 const normal = s => s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
-export function parse(text,place,provider) {
-  const clean=text.replace(/[\u00A0\u202F]/g,' ').replace(/[\u200B-\u200F]/g,'').trim();
-  const head=clean.slice(0,1800);
-  if (!normal(head).includes(normal(place.name))) return {};
-  const phones=[...head.matchAll(/(?:\+375|8[ (.-]*0)[ (.-]*(\d{2})[ ).-]*(\d{3})[ .-]*(\d{2})[ .-]*(\d{2})\b/g)];
-  if (!phones.length || phones[0].slice(1).join('')!==place.phone) return {};
-  if(provider==='google'){
-    const first=head.slice(0,phones[0].index);
-    const match=first.match(/(?:^|\n)\s*([1-5][.,]\d)\s*(?:\(\s*(\d[\d ]*)\s*\))?\s*(?:\n|$)/);
-    if(!match || num(match[1])>5) return {};
-    return {google:num(match[1]),googleCount:num(match[2])};
-  }
-  const score=head.match(/Рейтинг\s*([1-5][.,]\d)\s+(\d[\d ]*)\s+оцен(?:ок|ки|ка)/i);
-  if(!score || num(score[1])>5) return {};
-  const reviews=head.match(/(?:^|\n)Отзывы\s*\n\s*(\d[\d ]*)\s*(?:\n|$)/i) || clean.match(/(?:^|\n)\s*(\d[\d ]*)\s+отзыв(?:а|ов)?\s*(?:\n|$)/i);
-  return {yandex:num(score[1]),votes:num(score[2]),reviews:num(reviews?.[1])};
+
+// Only the review total is unambiguous. Ratings, bare numbers in parentheses
+// and rounded totals ("1,1 тыс." / "1.1K") must never become review counts.
+function labeledCount(line){
+  const text=line.trim().replace(/[\u00A0\u202F]/g,' ');
+  const number=text.match(/^(?:[1-5][.,]\d\s+(?:зв[её]зд[аы]?|stars?)\s*[,·]\s*)?([\d ]+)\s+(?:отзыв(?:а|ов)?|reviews?)$/i)?.[1]
+    ?? text.match(/^(?:[1-5][.,]\d\s*)?\(([\d ]+)\s+(?:отзыв(?:а|ов)?|reviews?)\)$/i)?.[1]
+    ?? text.match(/^(?:отзывы|отзывов|reviews)\s*:\s*([\d ]+)$/i)?.[1]
+    ?? text.match(/^(?:отзывы|reviews)\s*\(([\d ]+)\)$/i)?.[1];
+  if(!number||!/^(?:\d+|[1-9]\d{0,2}(?: \d{3})+)$/.test(number))return;
+  const n=Number(number.replaceAll(' ',''));
+  if(Number.isSafeInteger(n))return n;
 }
 
-export const themes = {
-  'Сервис': /персонал|обслужив|официант|кассир|сервис|вежлив/i,
-  'Ожидание': /ожидан|ждали|медлен|быстр|долго|очеред/i,
-  'Кухня': /блюд|завтрак|выпечк|десерт|круассан|паста|кухн|вкусн/i,
-  'Напитки': /кофе|капучино|коктейл|напит/i,
-  'Атмосфера': /интерьер|уют|атмосфер|музык|террас/i,
-  'Цены': /дороговато|дорого|цен[аыуе]|стоимост/i
-};
+export function parse(text,place,provider,labels=[]) {
+  const head=text.slice(0,1800).replace(/[\u00A0\u202F]/g,' ').replace(/[\u200B-\u200F]/g,'');
+  const phone=/(?:\+375|8[ (.-]*0)[ (.-]*(\d{2})[ ).-]*(\d{3})[ .-]*(\d{2})[ .-]*(\d{2})\b/.exec(head);
+  if(!phone||phone.slice(1).join('')!==place.phone)return {};
+  const beforePhone=head.slice(0,phone.index);
+  if(!normal(beforePhone).includes(normal(place.name)))return {};
+  const google=provider==='google';
+  const lines=(google?beforePhone:head).split('\n').map(line=>line.trim()).filter(Boolean);
+  const candidates=google?[...lines,...labels]:[...lines];
+  if(!google){
+    // Yandex renders the total under its Reviews tab, separately from votes.
+    const tab=lines.findIndex(line=>/^Отзывы(?: [\d ]+)?$/i.test(line));
+    if(tab>=0)candidates.push((lines[tab].slice(6).trim()||lines[tab+1]||'')+' отзывов');
+  }
+  const counts=new Set(candidates.map(labeledCount).filter(n=>n!=null));
+  if(counts.size!==1)return {};
+  const [count]=counts;
+  return google?{googleCount:count}:{reviews:count};
+}
+
+// Retain validation of the original report, without collecting review text.
+const themes = ['Сервис','Ожидание','Кухня','Напитки','Атмосфера','Цены'];
 export function since(day){
   const date=new Date(day);
   const start=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()-6,1));
@@ -46,32 +56,14 @@ export function since(day){
   start.setUTCDate(Math.min(date.getUTCDate(),last.getUTCDate()));
   return start.toISOString().slice(0,10);
 }
-export function published(raw,day){
-  const iso=raw?.trim().match(/^(\d{4}-\d\d-\d\d)(?:T|$)/);
-  if(iso)return iso[1];
-  const m=raw?.trim().match(/^(\d{1,2})\s+([а-я]+)(?:\s+(\d{4}))?$/i);
-  if(!m)return '';
-  const month='января февраля марта апреля мая июня июля августа сентября октября ноября декабря'.split(' ').indexOf(m[2].toLowerCase())+1;
-  if(!month)return '';
-  return [m[3]||day.slice(0,4),String(month).padStart(2,'0'),m[1].padStart(2,'0')].join('-');
-}
-export function summarize(rows,day) {
-  const from=since(day);
-  const samples=[...new Set(rows.filter(r=>{
-    const d=published(r.date,day);
-    return d>=from && d<=day && Number.isFinite(Date.parse(d)) && new Date(d).toISOString().startsWith(d);
-  }).map(r=>r.text.trim().replace(/\s+/g,' ')).filter(Boolean))];
-  if(!samples.length)return null;
-  const counts=Object.fromEntries(Object.entries(themes).map(([k,re])=>[k,samples.filter(s=>re.test(s)).length]).filter(([,n])=>n));
-  return {from,size:samples.length,counts};
-}
 export function validate(data) {
   for(const [date,day] of Object.entries(data)){
     if(!/^\d{4}-\d\d-\d\d$/.test(date)||date<='2026-12-20'||new Date(date).toISOString().slice(0,10)!==date||date>mskDay())throw Error('Incorrect date '+date);
     if(Object.keys(day).length!==locations.length)throw Error('Incorrect address count');
+    const allowed=date<='2026-12-21'?[...metrics,...legacyFields]:metrics;
     for(const {id} of locations){
       const row=day[id];
-      if(!row || typeof row!=='object'||Array.isArray(row)||Object.keys(row).some(k=>![...metrics,'sample','analysis'].includes(k))) throw Error('Invalid location '+id);
+      if(!row || typeof row!=='object'||Array.isArray(row)||Object.keys(row).some(k=>!allowed.includes(k))) throw Error('Invalid location '+id);
       if(row.analysis){
         const a=row.analysis;
         if(a.from!==since(date)||!Number.isSafeInteger(a.size)||a.size<1||Object.keys(a).length!==5||
@@ -80,12 +72,13 @@ export function validate(data) {
       if(row.sample){
         const {size,counts}=row.sample;
         if(row.sample.from!==since(date)||!Number.isSafeInteger(size)||size<1||Object.keys(row.sample).length!==3||
-           Object.entries(counts).some(([k,n])=>!Object.hasOwn(themes,k)||!Number.isSafeInteger(n)||n<1||n>size)) throw Error('Invalid sample');
+           Object.entries(counts).some(([k,n])=>!themes.includes(k)||!Number.isSafeInteger(n)||n<1||n>size)) throw Error('Invalid sample');
       }
-      for(const key of metrics){
+      for(const key of allowed){
+        if(key==='analysis'||key==='sample')continue;
         const n=row[key];
         if(n==null) continue;
-        if(!Number.isFinite(n)||(['google','yandex'].includes(key)?n<1||n>5:!Number.isInteger(n)||n<0))throw Error('Invalid '+key+' for '+id);
+        if(!Number.isFinite(n)||(['google','yandex'].includes(key)?n<1||n>5:!Number.isSafeInteger(n)||n<0))throw Error('Invalid '+key+' for '+id);
       }
       if(row.reviews!=null && row.votes!=null && row.reviews>row.votes) throw Error('Check counts for '+id);
     }

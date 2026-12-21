@@ -38,7 +38,7 @@ jobs:
       - if: matrix.source == 'ratings'
         run: |
           npm ci --prefix collector --ignore-scripts --no-audit --no-fund
-          node --test collector/test.mjs
+          node --test collector/test.mjs collector/relax.test.mjs
           node collector/run.mjs ${{ inputs.preview && '--preview' || '' }}
       - if: matrix.source == 'audience'
         run: |
@@ -97,7 +97,8 @@ jobs:
       - run: |
           node --test collector/test.mjs collector/*.test.mjs
           mkdir site
-          cp -r index.html *.css *.js weekly.json market.json images fonts site/
+          cp -r index.html style.css dashboard.css projects.js showcase.js focus.js counts.js dashboard.js images fonts site/
+          node collector/publish.mjs site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

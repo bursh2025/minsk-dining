@@ -1,5 +1,21 @@
 {
   "2026-12-21": {
+    "search": {
+      "web": [6, 18],
+      "maps": [12, 18],
+      "ai": [4, 8],
+      "aiPlaces": {
+        "paris": false,
+        "michel": false,
+        "milano": true,
+        "paul-international": true,
+        "paul-marx": true,
+        "paul-avenue": false,
+        "paul-dana": false,
+        "paul-zamok": true
+      },
+      "relax": [7, 18]
+    },
     "cards": {
       "paris": {
         "google": 4.3,
