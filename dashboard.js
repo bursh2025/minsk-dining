@@ -1,8 +1,9 @@
 'use strict';
 
 const root = document.querySelector('#report');
-const routes = {strategy:'Стратегия', reviews:'Отзывы', media:'Подписчики', reach:'SEO и ИИ'};
-const otherViews = {plan:'reach', tips:'reach', platforms:'media', prompt:'strategy', content:'media', method:'reviews'};
+const routes = {strategy:'Стратегия', reach:'SEO и ИИ', rivals:'Конкуренты'};
+const otherViews = {plan:'reach', tips:'reach', visibility:'reach', reviews:'strategy', media:'strategy',
+  platforms:'strategy', prompt:'strategy', content:'strategy', method:'strategy'};
 const brands = Object.fromEntries(projects.map(b=>[b.scene,b]));
 const places = projects.flatMap(brand=>brand.locations.map(p=>({
   ...p, brand, id:p.yandex.match(/\/(\d+)\/$/)[1], label:p.short?'PAUL · '+p.short:brand.name
@@ -79,52 +80,73 @@ function groupAudience(key){
   return {size:rows.length,text:!rows.length?'—':rows.some(r=>r.approx)?'≈ '+abbreviated(total):count(total)};
 }
 function stampFor(page,k){
-  if(page==='reviews'||page==='method')return countersFor(weekly,scope(k))?.day;
+  if(page==='rivals')return comparisonDate;
+  if(page==='strategy'||page==='reviews'||page==='method')return countersFor(weekly,scope(k))?.day;
   if(page==='media')return sorted(market).find(d=>market[d].audience);
-  if(page==='reach')return latest(k&&k!=='all'?'ai':'web')?.day;
+  if(page==='visibility')return latest(k&&k!=='all'?'ai':'web')?.day;
   if(page==='platforms')return latest('relax')?.day;
   return today();
 }
 
+const icon = id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
+const comparisonDate='2026-12-21';
+const rivalFocus={
+  paris:['Blackberry и YumYarosh','Как спланировать банкет'],
+  milano:['Spaghetteria и Сорренто','Как выбрать ужин и зал'],
+  michel:['Coffee Embassy и Грюнвальд','Как выбрать завтрак'],
+  paul:['VARKA и Тьерри','Сериал за стойкой и меню']
+};
 function hubData(page){
-  if(page==='strategy')return ['8 адресов','Меню<br>и сервис','Цель — рост<br>рейтинга'];
-  if(page==='reviews'){
-    const s=countersFor(weekly,places)?.sum;
-    if(!s?.seen)return ['Отзывы','—','Нет данных'];
-    const delta=reviewDelta(s);
-    return [s.seen===s.capacity?'8 адресов':'Неполный срез',count(s.total),reviewLabel(s.total)+'<br>'+
-      (delta==null?(s.seen===s.capacity?'на 3 площадках':s.seen+' из '+s.capacity+' чисел'):signed(delta)+' за неделю')];
-  }
-  if(page==='media'){
-    const ig=groupAudience('instagram'), th=groupAudience('threads');
-    return ['Подписки',ig.text,'Instagram · '+ig.size+' из 4<br>Threads '+th.text+(th.size<4?'*':'')];
-  }
-  const fraction=key=>latest(key)?.values.join(' из ')||'—';
-  return ['Выборка',fraction('web'),'запросов с брендом<br>ИИ · '+fraction('ai')];
+  if(page==='rivals')return ['4 бренда','В чём они<br>сильнее','13 сравнений<br>с примерами'];
+  if(page==='reach')return ['Будущие сайты','SEO · AEO<br>и GEO','Как найти нас<br>и стать гостем'];
+  const s=countersFor(weekly,places)?.sum;
+  if(!s?.seen)return ['Отзывы','—','Нет данных'];
+  const delta=reviewDelta(s);
+  return [s.seen===s.capacity?'8 адресов':'Неполный срез',count(s.total),reviewLabel(s.total)+'<br>'+
+    (delta==null?(s.seen===s.capacity?'на 3 площадках':s.seen+' из '+s.capacity+' чисел'):signed(delta)+' за неделю')];
 }
-function cardData(page,k){
-  const b=brands[k], a=playbook[k], list=scope(k);
-  if(page==='strategy')return [a.focus,a.goal];
-  if(page==='media'){
-    const ig=profile(b,'instagram'), th=profile(b,'threads');
-    return ['IG '+ig.text,th.day?'Threads '+th.text:'Threads · нет данных'];
-  }
-  if(page==='reach')return a.seo.slice(0,2);
-  const result=countersFor(weekly,list);
-  if(!result?.sum.seen)return ['Нет данных','Отзывы'];
-  const {sum,day,stale}=result;
-  const delta=reviewDelta(sum);
-  const detail=stale?dateText(day):sum.seen<sum.capacity?'Часть данных':delta!=null?signed(delta)+' за неделю':
-    (list.length>1?'5 пекарен':list[0].address);
-  return [count(sum.total)+' '+reviewLabel(sum.total),detail];
+function socialUrl(b,type){
+  if(type==='instagram')return 'https://www.instagram.com/'+b.social+'/';
+  if(!profile(b,type).day)return 'https://www.threads.com/search?q='+encodeURIComponent(b.social);
+  return 'https://www.threads.com/@'+b.social;
+}
+function socialMetric(b,type){
+  const p=profile(b,type);
+  const title=type==='instagram'?'Instagram':'Threads';
+  const fallback=type==='threads'&&!p.day;
+  const label=b.name+' · '+title+(fallback?' · поиск, профиль не подтверждён':' · '+p.text+' подписчиков · '+dateText(p.day));
+  const short=p.text.replace('≈ ','≈').replace(' тыс.','<span class="thousand"> тыс.</span>');
+  return '<a class="metric social-count" target="_blank" rel="noopener noreferrer" href="'+esc(socialUrl(b,type))+'" title="'+esc(label)+'" aria-label="'+esc(label)+'">'+
+    icon(type)+'<span>'+title+'</span><em>'+short+'</em></a>';
+}
+function reviewMetric(k){
+  const data=countersFor(weekly,scope(k)), sum=data?.sum;
+  const n=sum?.total, delta=sum?reviewDelta(sum):null;
+  const partial=sum?.seen<sum?.capacity;
+  const label='Отзывы · '+(k==='paul'?'PAUL':scope(k)[0].label)+' · '+count(n)+(partial?' · часть данных':'')+
+    (delta==null?'':' · '+signed(delta)+' за неделю')+' · '+dateText(data?.day);
+  return '<a class="metric review-count" href="'+href('reviews',k)+'" title="'+esc(label)+'" aria-label="'+esc(label)+'">'+
+    icon('bubble')+'<span>Отзывы</span><em>'+count(n)+(partial?'*':'')+'</em>'+
+    (delta==null?'':'<small class="trend">'+weeklyDelta(sum)+'<span> за 7 дн.</span></small>')+'</a>';
+}
+function mapsButton(k){
+  const many=k==='paul';
+  return '<button class="metric map-button" data-maps="'+k+'" type="button" aria-haspopup="dialog" aria-label="Карты · '+
+    esc(many?'PAUL · 5 точек':scope(k)[0].label)+'">'+icon('pin')+'<span>Карты'+(many?' · 5':'')+'</span></button>';
+}
+function strategyNode(k){
+  const b=brands[k];
+  return '<div class="node" data-brand="'+k+'">'+
+    '<a class="node-main" href="'+href('strategy',k)+'"><strong>'+esc(b.name)+'</strong><b>'+esc(playbook[k].focus)+'</b>'+icon('arrow')+'</a>'+
+    '<div class="metrics">'+reviewMetric(k)+mapsButton(k)+socialMetric(b,'instagram')+socialMetric(b,'threads')+'</div></div>';
 }
 function overview(page){
   const [label,num,caption]=hubData(page);
   const cards=['paris','milano','michel','paul'].map(k=>{
-    const [main,small]=cardData(page,k);
+    if(page==='strategy')return strategyNode(k);
+    const [main,small]=page==='reach'?[priorities[k].title,'«'+playbook[k].seo[0]+'»']:rivalFocus[k];
     return '<a class="node" data-brand="'+k+'" href="'+href(page,k)+'">'+
-      '<strong>'+esc(brands[k].name)+'</strong><b>'+esc(main)+'</b><small>'+esc(small)+'</small>'+
-      '<svg aria-hidden="true"><use href="#arrow"/></svg></a>';
+      '<strong>'+esc(brands[k].name)+'</strong><b>'+esc(main)+'</b><small>'+esc(small)+'</small>'+icon('arrow')+'</a>';
   });
   return '<section class="orbit" aria-label="'+routes[page]+' по четырём брендам">'+
     '<svg class="wires horizontal" viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true"><path d="M275 96 H339 Q365 96 385 116 L470 200 M725 96 H661 Q635 96 615 116 L530 200 M275 304 H339 Q365 304 385 284 L470 200 M725 304 H661 Q635 304 615 284 L530 200"/></svg>'+
@@ -134,14 +156,39 @@ function overview(page){
 }
 
 function strategyPage(k){
+  if(k==='all'){
+    const ig=groupAudience('instagram'), th=groupAudience('threads');
+    return info(
+      row('Меню и рейтинг','Сверить цены и часы подачи. Выбрать по одной повторяющейся жалобе на сервис на каждом адресе и проверить, устранена ли причина.'),
+      row('Отзывы',count(countersFor(weekly,places)?.sum.total)+' на Google, Яндексе и Relax.by. В Google входят оценки без текста.'),
+      row('Подписчики','Instagram '+ig.text+' ('+ig.size+' из 4) · Threads '+th.text+' ('+th.size+' из 4). У PAUL общий профиль сети.')
+    )+actions(link('reviews',k,'Отзывы'),link('media',k,'Подписчики'),link('platforms',k,'Площадки'),link('plan',k,'План'));
+  }
+  const a=playbook[k], b=selectedBrand(k), single=k!=='paul', p=scope(k)[0];
+  const maps=single?out(reviewSources(p)[0],'Google')+out(p.yandex,'Яндекс'):mapsButton(k);
+  return '<div class="direct">'+maps+socialLink(b,'instagram','Instagram')+socialLink(b,'threads','Threads')+'</div>'+
+    info(row(k.startsWith('paul')?'Сюжет':'Приоритет','<strong>'+esc(a.focus)+'.</strong> '+esc(a.test)),row('Как оценить',esc(a.measure)))+
+    '<div class="drill">'+reviewMetric(k)+'<a href="#media/'+k+'">Подписчики'+(k.startsWith('paul')?' сети':'')+' →</a></div>'+
+    actions(link('prompt',k,'Промпт'),link('platforms',k,'Площадки'),k==='paul'?link('rivals',k,'VARKA'):'');
+}
+function rivalComparison(k,i=0){
+  const c=rivals[k][i];
+  return info(row('В чём сильнее',esc(c.edge)),row('Почему важно',esc(c.why)),row('Что сделать',esc(c.move)))+
+    actions(out(c.url,c.video?'Рассказ автора':'Источник'),c.video?out(c.video,'Ролик VARKA'):'',
+      k.startsWith('paul-')?out(scope(k)[0].yandex+'menu/','Меню PAUL'):'');
+}
+function rivalsPage(k){
   if(k==='all')return info(
-    row('Меню','Проверить цены в зале и часы подачи. Обновить меню Michel и PAUL в Dana Mall и «Замке».'),
-    row('Рейтинг','По каждому адресу выбрать одну повторяющуюся проблему сервиса и проверить, устранена ли она.'),
-    row('Контент','Из открытых данных и собственных материалов подготовить по одному сюжету для каждого бренда. Сверить факты перед публикацией.')
-  )+actions(link('platforms','all','Площадки'),link('plan','all','План по месяцам'));
-  const a=playbook[k];
-  return info(row('Приоритет','<strong>'+esc(a.focus)+'</strong>'),row('Проверка',esc(a.test)),row('Результат',esc(a.measure)))+
-    actions(link('prompt',k,'Промпт для ИИ'),link('platforms',k,'Площадки'));
+    row('Что сравнили','У четырёх брендов по два примера. Для каждой пекарни PAUL — ещё по одному соседу, который решает похожую задачу гостя.'),
+    row('Что проверить','Как быстро выбрать блюдо, понять цену или спланировать праздник. У VARKA изучили, как вовлечь зрителя в сериал.'),
+    row('Границы оценки','Сравнение основано на открытых страницах. Оно не показывает, где выше выручка или лучше кухня. Выберите бренд, чтобы открыть источники.')
+  )+actions(...projects.map(b=>link('rivals',b.scene,b.name)));
+  const list=rivals[k];
+  const selected=list.length>1&&location.hash==='#rivals/'+k+'/2'?1:0;
+  const title=list.length>1?'<div class="competitors" role="group" aria-label="Конкуренты">'+list.map((c,i)=>
+    '<button type="button" data-rival="'+i+'" aria-pressed="'+(i===selected)+'">'+esc(c.name)+'</button>').join('')+'</div>':
+    '<h3 class="neighbor">'+esc(list[0].name)+'</h3>';
+  return title+'<div id="comparison" aria-live="polite">'+rivalComparison(k,selected)+'</div>';
 }
 function promptPage(k){
   const a=playbook[k];
@@ -156,9 +203,8 @@ function ratingFor(p,key){
   return {day,text:market[day].cards[p.slug][key].toFixed(1).replace('.',',')};
 }
 function reviewSources(p){
-  const q=p.brand.name+' '+(p.slug==='paul-avenue'?'бульвар Мулявина 2':p.address)+' Минск';
   return [
-    'https://www.google.com/maps/search/?api=1&hl=ru&query='+encodeURIComponent(q),
+    p.google,
     p.yandex+'reviews/',
     p.short?'https://paul-7.relax.by/contacts/minsk/':'https://'+p.relax+'.relax.by/otzyvy/'
   ];
@@ -191,8 +237,7 @@ function methodPage(){
     row('7 дней','Сравниваем те же счётчики с замером ровно неделю назад. Удалённые отзывы уменьшают прирост. Прочерк означает, что сравнение недоступно.'));
 }
 function socialLink(b,key,label){
-  const base=key==='threads'?'https://www.threads.com/@':'https://www.instagram.com/';
-  return out(base+b.social+(key==='threads'?'':'/'),label);
+  return out(socialUrl(b,key),key==='threads'&&!profile(b,key).day?'Поиск Threads':label);
 }
 function mediaPage(k){
   if(k==='all'){
@@ -202,20 +247,32 @@ function mediaPage(k){
         return '<td>'+p.text+(p.day?'<small>'+dateText(p.day)+'</small>':'')+'</td>';
       }).join('')+'</tr>').join('');
     return '<table class="numbers"><thead><tr><th>Бренд</th><th>Instagram</th><th>Threads</th></tr></thead><tbody>'+rows+'</tbody></table>'+
-      note('Аудитории могут пересекаться. * Только доступные профили.')+actions(link('platforms',k,'Приоритеты площадок'));
+      note('Аудитории могут пересекаться. Прочерк — нет подтверждённых данных.')+actions(link('platforms',k,'Приоритеты площадок'));
   }
   const b=selectedBrand(k);
   const rows=['instagram','threads'].map(type=>{
     const p=profile(b,type);
     const label=type==='instagram'?'Instagram':'Threads';
-    return '<tr><th>'+(p.day?socialLink(b,type,label):label)+(p.day?'<small>'+dateText(p.day)+'</small>':'')+'</th><td>'+p.text+'</td><td>'+p.delta+'</td></tr>';
+    return '<tr><th>'+socialLink(b,type,label)+(p.day?'<small>'+dateText(p.day)+'</small>':'')+'</th><td>'+p.text+'</td><td>'+p.delta+'</td></tr>';
   }).join('');
-  return '<table class="numbers"><thead><tr><th>Профиль</th><th>Подписки</th><th>7 дней</th></tr></thead><tbody>'+rows+'</tbody></table>'+
-    note((b.scene==='paul'?'Аккаунты сети. ':'')+'≈ — округление, прочерк — нет данных.')+
+  return '<table class="numbers"><thead><tr><th>Профиль</th><th>Подписчики</th><th>7 дней</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+    note((b.scene==='paul'?'Аккаунты сети. ':'')+(!profile(b,'threads').day?'Профиль Threads не подтверждён. ':'')+'≈ — округление, прочерк — нет данных.')+
     info(row('Первый сюжет',esc(playbook[k].post)))+actions(link('content',k,'Промпт для ИИ'),link('platforms',k,'Площадки'));
 }
 
 function searchPage(k){
+  const a=priorities[k];
+  const more=actions(link('tips',k,'SEO · AEO · GEO'),link('plan',k,'План'),link('visibility',k,'Замеры'));
+  if(k==='all')return info(
+    row('До запуска','Подготовить страницы адресов и услуг. Указать меню текстом, цены, часы и понятный способ связаться. Демоверсии в отчёт не включать.'),
+    row('После запуска','Проверить индексацию в Google Search Console и Яндекс Вебмастере. Поставить в картах ссылки на нужные страницы.'),
+    row('Как оценить','Сравнивать запросы без названия бренда, переходы из поиска и упоминания в ИИ. Состоявшиеся визиты и заказы считать отдельно.')
+  )+more;
+  return info(row('Страница сайта',esc(a.page)),
+    row('Запросы для теста','<ol>'+playbook[k].seo.map(q=>'<li>'+esc(q)+'</li>').join('')+'</ol>'),
+    row('Путь гостя',esc(a.result)))+more;
+}
+function visibilityPage(k){
   if(k==='all'){
     const result=(key,title,unit)=>{
       const s=latest(key);
@@ -223,9 +280,9 @@ function searchPage(k){
     };
     return info(result('web','Поиск','запросов с нашим брендом'),result('ai','Ответы ИИ','ответов с нашим брендом'),
       row('Методика','Без названий брендов. В поиске проверяем первые пять результатов. В отдельном тесте просим ИИ назвать три места в Минске.'))+
-      actions(link('plan',k,'План по месяцам'),link('tips',k,'SEO, AEO и GEO'));
+      note('Замер видимости заведений до запуска сайтов. Это не статистика посещений.');
   }
-  const a=playbook[k], result=latest('aiPlaces');
+  const result=latest('aiPlaces');
   let score='Пока нет замера';
   if(result){
     if(k==='paul'){
@@ -234,9 +291,9 @@ function searchPage(k){
     }else score=result.values[k]?'В тройке рекомендаций ИИ':'Вне тройки рекомендаций ИИ';
     score+=' · '+dateText(result.day);
   }
-  return info(row('Запросы для проверки','<ol>'+a.seo.map(q=>'<li>'+esc(q)+'</li>').join('')+'</ol>'),
-    row('Вопрос для ИИ',esc(k==='paul'?a.ai:priorities[k].question)),row('Тест без бренда',esc(score)))+
-    actions(link('tips',k,'SEO, AEO и GEO'),link('plan',k,'План по месяцам'));
+  return info(k==='paul'?row('Вопросы для ИИ','Для каждой пекарни свой вопрос. Выберите адрес, чтобы увидеть его.'):
+    row('Вопрос для ИИ',esc(priorities[k].question)),row('Тест без бренда',esc(score)))+
+    note('Один вопрос на адрес. При повторной проверке ответ может измениться.')+actions(link('visibility','all','Сводка по Минску'));
 }
 function tipsPage(k){
   const a=priorities[k], query=k==='all'?a.query:playbook[k].seo[0];
@@ -256,18 +313,19 @@ function planPage(k,index){
       row(current===0?'Первый шаг':'Запрос',esc(current===0?priorities[k].task:k==='all'?priorities.all.query:playbook[k].seo[0])))+'</div>';
 }
 function platformsPage(k){
-  const local=k==='all'||k.startsWith('paul');
-  const maps=['Google и Яндекс Карты','Проверить часы, меню зала, фото входа и путь от карты до заказа.'];
-  const social=['Instagram','Показать блюдо, обстановку и адрес в одном коротком видео.'];
+  const paul=k.startsWith('paul');
+  const maps=['Google и Яндекс Карты','Уточнить вход, меню зала и часы. После запуска вести на страницу конкретного адреса.'];
+  const social=paul?['Reels, TikTok и Shorts','Снять пять эпизодов с парой героев. В Threads собрать идеи для следующей серии, из профиля вести на страницу пекарни.']:
+    ['Instagram и короткие видео',k==='all'?'Показать блюдо, обстановку и адрес. В Threads собрать вопросы для сайта.':playbook[k].post];
+  const site=['Собственный сайт',priorities[k].page||'Создать страницы меню, услуг и адресов. Связать их с картами и бронью. Проверить индексацию после запуска.'];
   const catalog=latest('relax');
-  const relax='Поддерживать карточки бесплатно.'+(catalog?' Каталог в первой пятёрке по '+catalog.values.join(' из ')+' запросов на '+dateText(catalog.day)+'.':'');
-  const options=(local?[maps,social]:[social,maps]).concat([
-    ['Relax.by и каталоги',relax],['Threads, TikTok и Shorts','Проверить разные первые кадры и вопросы по одному сюжету.']
-  ]);
+  const relax='Поддерживать карточки бесплатно.'+(catalog?' В топ-5 по '+catalog.values.join(' из ')+' запросов на '+dateText(catalog.day)+'. Посещаемость по этому тесту неизвестна.':'');
+  const ranking=paul||k==='michel'?[social,site,maps]:k==='milano'?[social,maps,site]:[site,maps,social];
+  const options=[...ranking,['Relax.by и каталоги',relax]];
   const body=options.map(([label,action],i)=>
     '<button type="button" class="tier level'+i+'" aria-pressed="'+(i===0)+'" data-why="'+esc(action)+'"><span>'+(i+1)+'</span>'+label+'</button>').join('');
   return '<div class="tiers">'+body+'</div><p class="adviceBox" aria-live="polite">'+options[0][1]+'</p>'+
-    note('Верхний уровень — первый приоритет. Доли внимания гостей пока не измерены.');
+    actions(link('reach',k,'План сайта'),k==='all'?link('sites','','Демо'):out(selectedBrand(k).url,'Демо'))+note('Приоритеты для проверки. Доли внимания гостей пока не измерены.');
 }
 
 function picker(k){
@@ -279,8 +337,9 @@ function sheet(page,slug){
   const k=slug||'all';
   const all=k==='all', brand=all?null:selectedBrand(k), more=Object.hasOwn(otherViews,page);
   const title=all?'Общий итог':brand.name;
-  const back=more?href(activeTab(page),k):href(page,'');
-  const renderBody={strategy:strategyPage,reviews:reviewPage,media:mediaPage,reach:searchPage,
+  const parent={method:'reviews',content:'media'}[page]||activeTab(page);
+  const back=more?href(parent,k):href(page,'');
+  const renderBody={strategy:strategyPage,reviews:reviewPage,media:mediaPage,reach:searchPage, rivals:rivalsPage, visibility:visibilityPage,
     plan:planPage,tips:tipsPage,platforms:platformsPage,prompt:promptPage,content:promptPage,method:methodPage}[page];
   const subtitle=brand?.locations.length===1?brand.locations[0].address:'';
   return '<section class="sheet" data-screen="'+page+'"><div class="sheet-head"><a class="back" href="'+back+'" aria-label="'+(more?'Назад':'Все бренды')+'">← <span>'+(more?'Назад':'Все бренды')+'</span></a>'+
@@ -315,6 +374,15 @@ function draw(){
 }
 
 root.addEventListener('click',async event=>{
+  const map=event.target.closest('[data-maps]');
+  if(map)showMaps(brands[map.dataset.maps]);
+  const rival=event.target.closest('[data-rival]');
+  if(rival){
+    for(const node of root.querySelectorAll('[data-rival]'))node.setAttribute('aria-pressed',String(node===rival));
+    const k=route()[1], index=Number(rival.dataset.rival);
+    root.querySelector('#comparison').innerHTML=rivalComparison(k,index);
+    history.replaceState(null,'',href('rivals',k)+(index===1?'/2':''));
+  }
   const btn=event.target.closest('.tier');
   if(btn){
     for(const node of root.querySelectorAll('.tier'))node.setAttribute('aria-pressed',String(node===btn));
@@ -366,6 +434,7 @@ window.addEventListener('hashchange',event=>{
         [...root.querySelectorAll('.node')].find(a=>a.dataset.brand===selectedBrand(previous)?.scene);
     }
   }
+  if(target?.matches('.node:not(a)'))target=target.querySelector('.node-main');
   target?.focus({preventScroll:true});
 });
 async function fetchReport(url){
@@ -375,9 +444,10 @@ async function fetchReport(url){
   }catch{}
   return {};
 }
-if(route()[0]==='strategy'||route()[0]==='sites')draw();
+if(route()[0]==='sites')draw();
+else root.innerHTML='<p class="note" role="status">Загружаем сводку…</p>';
 Promise.all([fetchReport('weekly.json'),fetchReport('market.json')]).then(([history,audienceData])=>{
   weekly=history;
   market=audienceData;
-  if(!['strategy','sites'].includes(route()[0]))draw();
+  if(route()[0]!=='sites')draw();
 });
