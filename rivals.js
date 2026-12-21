@@ -112,3 +112,17 @@ const rivals = {
     }
   ]
 };
+
+// Если сайт не даёт проверенного знака, показываем инициалы.
+const rivalMarks={
+  'Blackberry':'blackberry.svg',
+  'YumYarosh':'yumyarosh.png',
+  'Spaghetteria':'spaghetteria.jpg',
+  'Coffee Embassy':'embassy.jpg',
+  'Сорренто':'sorrento.png',
+  'Грюнвальд':'grunvald.png',
+  'VARKA на Грушевке':'varka.jpg',
+  'Тьерри':'thierry.png',
+  'Zavtraki на Музыкальном':'zavtraki.png',
+  'Зерно':'zerno.png'
+};

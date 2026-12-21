@@ -3,7 +3,7 @@
 const root = document.querySelector('#report');
 const routes = {strategy:'Стратегия', reach:'SEO и ИИ', rivals:'Конкуренты'};
 const otherViews = {plan:'reach', tips:'reach', visibility:'reach', reviews:'strategy', media:'strategy',
-  platforms:'strategy', prompt:'strategy', content:'strategy', method:'strategy'};
+  platforms:'strategy', ideas:'strategy', prompt:'strategy', content:'strategy', method:'strategy'};
 const brands = Object.fromEntries(projects.map(b=>[b.scene,b]));
 const places = projects.flatMap(brand=>brand.locations.map(p=>({
   ...p, brand, id:p.yandex.match(/\/(\d+)\/$/)[1], label:p.short?'PAUL · '+p.short:brand.name
@@ -77,6 +77,7 @@ function groupAudience(key){
   const total=rows.reduce((n,r)=>n+r.n,0);
   return {size:rows.length,text:!rows.length?'—':rows.some(r=>r.approx)?'≈ '+abbreviated(total):count(total)};
 }
+const emblem=k=>'<svg class="emblem" aria-hidden="true"><use href="#art-'+k+'"/></svg>';
 const icon = id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
 const comparisonDate='2026-12-21';
 const order=['paris','milano','michel','paul'];
@@ -105,24 +106,33 @@ const strongPoints={
 };
 function hubData(page){
   if(page==='rivals')return ['4 бренда','13','сравнений<br>по 8 адресам'];
-  if(page==='reach'){
-    const sample=key=>latest(key)?.values.join(' из ')||'—';
-    return ['Есть в поиске',sample('web'),'В ответах ИИ<br>'+sample('ai')];
-  }
   const s=countersFor(weekly,places)?.sum;
   if(!s?.seen)return ['Отзывы','—','Нет данных'];
   const delta=reviewDelta(s);
   return [s.seen===s.capacity?'8 адресов':'Неполный срез',count(s.total),reviewLabel(s.total)+'<br>'+
     (delta==null?(s.seen===s.capacity?'на 3 площадках':s.seen+' из '+s.capacity+' чисел'):signed(delta)+' за неделю')];
 }
-function hub(tab){
-  const [label,num,caption]=hubData(tab);
-  return '<div class="hub"><small>'+label+'</small><b>'+num+'</b><span>'+caption+'</span></div>';
+function sampleBar(key){
+  const values=latest(key)?.values;
+  if(!values)return '';
+  const [yes,total]=values;
+  return '<div class="samples" aria-hidden="true">'+Array.from({length:total},(_,i)=>'<i'+(i<yes?' class="hit"':'')+'></i>').join('')+'</div>';
 }
-function picker(k){
+function hub(tab){
+  if(tab==='reach'){
+    const measure=(key,name)=>'<div class="measured"><small>'+name+'</small><b>'+(latest(key)?.values.join(' из ')||'—')+'</b>'+sampleBar(key)+'</div>';
+    return '<div class="hub mixed" aria-label="Замеры упоминаний брендов">'+measure('web','Запросы')+measure('ai','Ответы ИИ')+'</div>';
+  }
+  const [label,num,caption]=hubData(tab);
+  return '<div class="hub"><small>'+icon('ui-'+(tab==='strategy'?'review':tab))+label+'</small><b>'+num+'</b><span>'+caption+'</span></div>';
+}
+function picker(k,id='place'){
   const options=[['paul','Вся сеть · 5 точек'],...scope('paul').map(p=>[p.slug,p.short])];
-  return '<select id="place" aria-label="Пекарня PAUL">'+options.map(([slug,label])=>
+  return '<select id="'+id+'" aria-label="'+(id==='place'?'Пекарня PAUL':'Сюжет по адресу PAUL')+'">'+options.map(([slug,label])=>
     '<option value="'+slug+'"'+(slug===k?' selected':'')+'>'+esc(label)+'</option>').join('')+'</select>';
+}
+function storyShortcut(tab){
+  return tab==='strategy'?'<button type="button" class="story-jump" data-jump="ideas">'+icon('ui-film')+'Сюжеты роликов</button>':'';
 }
 function mobileBrief(tab,keys){
   const cards=keys.map(k=>{
@@ -139,14 +149,14 @@ function mobileBrief(tab,keys){
     }else if(tab==='reach'){
       summary='<b>'+esc(priorities[k].title)+'</b><small>«'+esc(playbook[k].seo[0])+'»</small>';
     }else{
-      summary='<b>'+esc(rivals[k].map(c=>c.name.replace(' на Грушевке','')).join(' · '))+'</b><small>'+esc(strongPoints[k])+'</small>';
+      summary='<b>'+rivals[k].map(c=>'<span class="rival-line">'+rivalMark(c.name)+esc(c.name.replace(' на Грушевке',''))+'</span>').join('')+'</b><small>'+esc(strongPoints[k])+'</small>';
     }
-    return '<button class="brief" type="button" data-jump="card-'+b.scene+'" data-brand="'+b.scene+'"><strong>'+esc(b.name)+'</strong>'+summary+'</button>';
+    return '<button class="brief" type="button" data-jump="card-'+b.scene+'" data-brand="'+b.scene+'"><strong>'+emblem(b.scene)+esc(b.name)+'</strong>'+summary+'</button>';
   });
-  return '<div class="snapshot"><div class="mini-grid">'+
+  return '<div class="snapshot">'+(tab==='reach'?searchSummary():'')+'<div class="mini-grid">'+
     '<svg class="branches" viewBox="0 0 400 560" preserveAspectRatio="none" aria-hidden="true"><path d="M96 112 V185 Q96 207 117 221 L200 280 L283 221 Q304 207 304 185 V112 M96 448 V375 Q96 353 117 339 L200 280 L283 339 Q304 353 304 375 V448"/></svg>'+
     cards.slice(0,2).join('')+hub(tab)+cards.slice(2).join('')+'</div>'+
-    '<button class="continue" data-jump="card-paris" type="button">По брендам '+icon('chevron')+'</button></div>';
+    '<div class="continue"><button data-jump="card-paris" type="button">По брендам '+icon('chevron')+'</button>'+storyShortcut(tab)+'</div></div>';
 }
 function socialUrl(b,type){
   if(type==='instagram')return 'https://www.instagram.com/'+b.social+'/';
@@ -204,23 +214,29 @@ function strategyCard(k){
   const a=playbook[k], b=selectedBrand(k);
   return '<div class="priority"><h3>'+esc(a.focus)+'</h3>'+mapLinks(k)+'</div>'+
     '<p class="task">'+esc(a.test)+'</p>'+
-    '<p class="measure"><b>Как оценить</b> '+esc(a.measure)+'</p>'+
+    '<p class="measure"><b>'+icon('ui-measure')+'Как оценить</b> '+esc(a.measure)+'</p>'+
     '<div class="metrics">'+reviewMetric(k)+socialMetric(b,'instagram')+socialMetric(b,'threads')+'</div>'+
     '<div class="tools"><span class="rank" title="Площадки в порядке приоритета">'+platformOrder(k).map((name,i)=>i?esc(name):'<b>'+esc(name)+'</b>').join(' <i>›</i> ')+'</span>'+
-    '<button type="button" class="copy" data-copy="'+k+'">Копировать промпт</button></div>';
+    '<button type="button" class="copy" data-copy="'+k+'">' + icon('ui-copy') + 'Копировать промпт</button></div>';
 }
 function searchCard(k){
   const a=priorities[k], b=selectedBrand(k);
   return '<div class="priority"><h3>'+esc(a.title)+'</h3>'+out(b.url,'Демо сайта')+'</div>'+
     '<p class="task">'+esc(a.page)+'</p>'+
-    '<div class="requests"><b>Запросы для проверки</b><ul>'+playbook[k].seo.map(q=>'<li>'+esc(q)+'</li>').join('')+'</ul></div>'+
-    '<p class="measure"><b>Путь гостя</b> '+esc(a.result)+'</p>';
+    '<div class="requests"><b>Что могут искать гости</b><ul>'+playbook[k].seo.map(q=>'<li>'+esc(q)+'</li>').join('')+'</ul></div>'+
+    '<p class="measure"><b>'+icon('ui-path')+'Путь гостя</b> '+esc(a.result)+'</p>';
+}
+function rivalMark(name){
+  const file=rivalMarks[name];
+  if(file)return '<span class="rival-mark" aria-hidden="true"><img src="images/rivals/'+esc(file)+'" alt=""></span>';
+  const letters=name.split(' ').map(word=>word[0]).join('');
+  return '<span class="rival-mark letters" aria-hidden="true"><i>'+esc(letters)+'</i></span>';
 }
 function rivalComparison(k,i=0){
   const c=rivals[k][i];
-  return '<div class="example" data-example="'+i+'"><div class="priority"><h3>'+out(c.url,c.name)+'</h3>'+
+  return '<div class="example" data-example="'+i+'"><div class="priority"><h3><a target="_blank" rel="noopener noreferrer" href="'+esc(c.url)+'">'+rivalMark(c.name)+esc(c.name)+' ↗</a></h3>'+
     (c.video?out(c.video,'Ролик VARKA'):'')+'</div><p>'+esc(c.edge)+' '+esc(c.why)+'</p>'+
-    '<p class="measure"><b>Что перенять</b> '+esc(c.move)+'</p></div>';
+    '<p class="measure"><b>'+icon('ui-idea')+'Что перенять</b> '+esc(c.move)+'</p></div>';
 }
 function rivalsCard(k){
   return rivals[k].map((c,i)=>rivalComparison(k,i)).join('')+
@@ -231,7 +247,7 @@ function card(tab,k){
   const sub=bakery?picker(k):'<span class="address">'+esc(scope(k)[0].address)+'</span>';
   const content={strategy:strategyCard,reach:searchCard,rivals:rivalsCard}[tab];
   return '<section class="node" data-brand="'+b.scene+'" id="card-'+b.scene+'" tabindex="-1">'+
-    '<div class="brand-head"><h2>'+esc(b.name)+'</h2>'+sub+'</div>'+content(k)+'</section>';
+    '<div class="brand-head"><h2>'+emblem(b.scene)+esc(b.name)+'</h2>'+sub+'</div>'+content(k)+'</section>';
 }
 function overview(tab,paulKey='paul'){
   const keys=order.map(k=>k==='paul'?paulKey:k);
@@ -240,7 +256,7 @@ function overview(tab,paulKey='paul'){
   return mobileBrief(tab,keys)+'<section class="orbit" aria-label="'+routes[tab]+' по четырём брендам">'+
     cards.slice(0,2).join('')+'<div class="center">'+
     '<svg class="branches" viewBox="0 0 300 500" preserveAspectRatio="none" aria-hidden="true"><path d="M0 125 H52 Q76 125 86 143 L150 250 L214 143 Q224 125 248 125 H300 M0 375 H52 Q76 375 86 357 L150 250 L214 357 Q224 375 248 375 H300"/></svg>'+
-    hub(tab)+'</div>'+cards.slice(2).join('')+'</section>'+below(keys)+
+    hub(tab)+(tab==='reach'?searchSummary():storyShortcut(tab))+'</div>'+cards.slice(2).join('')+'</section>'+below(keys)+
     '<button class="top" data-jump="summary" type="button">↑ К сводке</button>';
 }
 
@@ -291,55 +307,102 @@ function strategyExtras(keys){
     '<p><b>Сайт и карты.</b> Подтвердить актуальные цены и часы, показать вход. После запуска вести из карт в меню конкретного заведения.</p>'+
     '<p><b>Рейтинг.</b> По каждому адресу найти повторяющуюся жалобу на сервис и проверить, удалось ли устранить причину.</p>'+
     '<p><b>Relax.by.</b> Поддерживать карточки бесплатно.'+(catalog?' В первой пятёрке по '+catalog.values.join(' из ')+' запросов на '+dateText(catalog.day)+'. Посещаемость по этому тесту неизвестна.':'')+'</p></div></div></section>'+
-    '<section class="support" id="ideas">'+sectionHeading('Сюжеты для публикаций','Задания для ИИ можно скопировать в карточках выше')+
-    '<div class="ideas">'+keys.map(k=>'<div class="panel-box" id="prompt-'+k+'"><h3>'+esc(keyName(k))+'</h3><p>'+esc(playbook[k].post)+'</p>'+
-      '<details><summary>Текст промпта</summary><p>'+esc(playbook[k].prompt)+'</p></details></div>').join('')+'</div></section>';
+    '<section class="support" id="ideas" tabindex="-1">'+sectionHeading('Сюжеты для публикаций','Эскизы ИИ · 15 секунд. Нажмите на кадр, чтобы рассмотреть его.')+
+    '<div class="ideas">'+keys.map(storyCard).join('')+'</div>'+
+    note('Люди, блюда и интерьеры на иллюстрациях вымышлены. Для публикации нужны кадры из самих заведений.')+'</section>';
+}
+function storyImage(k,index,lazy=false){
+  return '<img src="images/stories/'+k+'.webp" width="1672" height="941" data-scene="'+index+'" alt="'+
+    esc(shotLists[k][index])+'" '+(lazy?'loading="lazy" decoding="async"':'')+'>';
+}
+function storyCard(k){
+  const b=selectedBrand(k);
+  const frames=shotLists[k].map((caption,i)=>
+    '<button type="button" class="shot" data-story="'+k+'" data-index="'+i+'" aria-haspopup="dialog" aria-label="'+
+    esc('Увеличить кадр '+(i+1)+' · '+keyName(k)+' · '+caption)+'">'+storyImage(k,i,true)+
+    '<span>'+shotTimes[i]+'</span></button>').join('');
+  return '<section class="panel-box storyboard" id="prompt-'+k+'"><div class="story-heading"><h3>'+emblem(b.scene)+esc(b.name)+'</h3>'+
+    (b.scene==='paul'?picker(k,'story-place'):'')+'</div><div class="strip">'+frames+'</div>'+
+    '<p>'+esc(playbook[k].post)+'</p><details><summary>Текст промпта</summary><p>'+esc(playbook[k].prompt)+'</p></details></section>';
+}
+function setScene(k,i){
+  const box=choices.querySelector('.scene-view');
+  box.querySelector('.still').innerHTML=storyImage(k,i);
+  box.querySelector('.caption').textContent=shotLists[k][i];
+  for(const btn of box.querySelectorAll('button')){
+    btn.setAttribute('aria-pressed',String(Number(btn.dataset.index)===i));
+  }
+}
+function openStory(k,i){
+  heading(keyName(k));
+  choices.innerHTML='<div class="scene-view" data-board="'+k+'"><div class="still"></div>'+
+    '<div class="story-notes"><div class="scene-controls" role="group" aria-label="Кадр по времени">'+
+    shotTimes.map((time,j)=>'<button type="button" data-index="'+j+'">'+time+'</button>').join('')+
+    '</div><p class="caption" aria-live="polite"></p><p>Эскиз ИИ для ролика на 15 секунд</p></div></div>';
+  setScene(k,i);
+  modal.showModal();
+  modal.scrollTop=0;
 }
 function keyName(k){return k==='paul'?'PAUL':scope(k)[0].label}
+function searchSummary(){
+  const web=latest('web'), ai=latest('ai');
+  if(!web&&!ai)return '<p class="search-summary">Пока нет данных о том, как часто нас находят.</p>';
+  const lines=[];
+  if(web)lines.push('По <b>'+web.values.join(' из ')+' запросов</b> нас упомянули в первых пяти результатах поиска.');
+  if(ai)lines.push('ИИ упомянул нас в <b>'+ai.values.join(' из ')+' ответов</b>.');
+  return '<p class="search-summary">'+lines.join(' ')+'</p>';
+}
 function visibilityPage(k){
   if(k==='all'){
-    const result=(key,title,unit)=>{
+    const result=(key,title,meaning)=>{
       const s=latest(key);
-      return row(title,s?'<b>'+s.values.join(' из ')+'</b> '+unit+' · '+dateText(s.day):'—');
+      return row(title,s?'<b>'+s.values.join(' из ')+'</b> '+meaning+' · '+dateText(s.day)+sampleBar(key):'Пока нет данных');
     };
-    return info(result('web','Поиск','запросов с нашим брендом'),result('ai','Ответы ИИ','ответов с нашим брендом'),
-      row('Методика','Без названий брендов. В поиске проверяем первые пять результатов. В отдельном тесте просим ИИ назвать три места в Минске.'))+
-      note('Замер видимости заведений до запуска сайтов. Это не статистика посещений.');
+    return info(
+      result('web','Поиск','запросов. В первых пяти результатах встретилось хотя бы одно наше заведение. Например, мы искали «французский ресторан Минск»'),
+      result('ai','Ответы ИИ','ответов. ИИ назвал хотя бы один наш бренд. Для каждого адреса задали свой вопрос и попросили назвать три места в Минске'),
+      row('Что это значит','В обоих случаях мы не подсказывали названия. Если в ответе было два наших бренда, засчитывали один раз. Так видно, в каких случаях нас может найти новый гость.'))+
+      note('Результаты зависят от вопроса, места и даты проверки. По этим числам нельзя узнать, сколько человек пришло в заведения.');
   }
   const result=latest('aiPlaces');
   let score='Пока нет замера';
   if(result){
     if(k==='paul'){
       const rows=scope(k);
-      score=rows.filter(p=>result.values[p.slug]).length+' из '+rows.length+' адресов в тройке ИИ';
-    }else score=result.values[k]?'В тройке рекомендаций ИИ':'Вне тройки рекомендаций ИИ';
+      score='ИИ назвал нужную пекарню в '+rows.filter(p=>result.values[p.slug]).length+' из '+rows.length+' случаев';
+    }else score=result.values[k]?'ИИ включил этот адрес в три рекомендации':'Этот адрес не попал в три рекомендации ИИ';
     score+=' · '+dateText(result.day);
   }
-  return info(k==='paul'?row('Вопросы для ИИ','Для каждой пекарни свой вопрос. Выберите адрес, чтобы увидеть его.'):
-    row('Вопрос для ИИ',esc(priorities[k].question)),row('Тест без бренда',esc(score)));
+  return info(k==='paul'?row('Вопросы для ИИ','Для каждой пекарни свой вопрос. Выберите адрес в карточке PAUL выше.'):
+    row('Вопрос для ИИ',esc(priorities[k].question)),row('Результат',esc(score)));
 }
 function planPage(){
   const current=today().slice(0,7);
+  const channel={SEO:'Поиск', AEO:'Ответы гостям', GEO:'Рекомендации ИИ'};
   return '<ol class="timeline">'+months.map(([m,kind,title,task])=>{
     const d=new Date(m+'-01T12:00Z').toLocaleDateString('ru-RU',{year:'numeric',month:'long',timeZone:'Europe/Minsk'});
-    return '<li'+(m===current?' aria-current="date"':'')+'><time datetime="'+m+'">'+esc(d)+'</time><span>'+esc(kind)+'</span>'+
+    return '<li'+(m===current?' aria-current="date"':'')+'><time datetime="'+m+'">'+esc(d)+'</time><span>'+esc(channel[kind]||'Итоги')+'</span>'+
       '<h3>'+esc(title)+'</h3><p>'+esc(task)+'</p></li>';
   }).join('')+'</ol>';
 }
 function searchExtras(keys){
   const methods=keys.map(k=>{
     const a=priorities[k], query=playbook[k].seo[0];
-    return '<section class="panel-box guide" id="tips-'+k+'"><h3>'+esc(keyName(k))+'</h3>'+
-      info(row('SEO · Поиск',esc(a.seo)),row('AEO · Ответы',esc(a.aeo)),row('GEO · ИИ',esc(a.geo)))+
+    return '<section class="panel-box guide" id="tips-'+k+'"><h3>'+emblem(selectedBrand(k).scene)+esc(keyName(k))+'</h3>'+
+      info(row('Поиск',esc(a.seo)),row('Вопросы гостей',esc(a.aeo)),row('Советы ИИ',esc(a.geo)))+
       '<div class="search-links">Проверить запрос '+out('https://www.google.com/search?hl=ru&gl=by&q='+encodeURIComponent(query),'Google')+
       out('https://yandex.by/search/?lr=157&text='+encodeURIComponent(query),'Яндекс')+'</div></section>';
   }).join('');
-  return '<section class="support" id="tips">'+sectionHeading('Как развивать сайт','Запросы — гипотезы. Частотность пока не проверена.')+
+  return '<section class="support" id="tips">'+sectionHeading('Как сайт поможет гостям нас найти','Выше — примеры фраз. Как часто их вводят, пока не проверяли.')+
+    '<div class="explain">'+
+    '<p><b>SEO · Поиск</b>Сделать так, чтобы по запросу о блюде или услуге гость находил нужную страницу.</p>'+
+    '<p><b>AEO · Ответы гостям</b>Сразу ответить на частые вопросы о ценах, часах работы и брони.</p>'+
+    '<p><b>GEO · Рекомендации ИИ</b>Уточнить факты на сайте и в картах, чтобы ИИ мог верно описать место и указать адрес.</p></div>'+
     '<div class="pair">'+methods+'</div></section>'+
-    '<section class="support" id="visibility">'+sectionHeading('Видимость до запуска','Замеры по запросам без названий брендов')+
+    '<section class="support" id="visibility">'+sectionHeading('Как часто нас находят','Исходная проверка до запуска сайтов')+
     '<div class="panel-box observations">'+visibilityPage('all')+
-    '<div class="ideas">'+keys.map(k=>'<div><h3>'+esc(keyName(k))+'</h3>'+visibilityPage(k)+'</div>').join('')+
-    '</div></div></section><section class="support" id="plan">'+sectionHeading('План по месяцам','Индексацию и переходы проверяем после запуска основных доменов')+planPage()+'</section>';
+    '<div class="ideas">'+keys.map(k=>'<div><h3>'+emblem(selectedBrand(k).scene)+esc(keyName(k))+'</h3>'+visibilityPage(k)+'</div>').join('')+
+    '</div></div></section><section class="support" id="plan">'+sectionHeading('План по месяцам','После запуска проверим, находит ли поиск наши страницы и переходят ли на них гости')+planPage()+'</section>';
 }
 function rivalExtras(){
   return '<section class="support" id="neighbors">'+sectionHeading('Соседи каждой пекарни PAUL','Все 5 адресов · '+dateText(comparisonDate))+
@@ -384,7 +447,7 @@ function followLink(){
   if(page==='sites')return;
   const sub=k||'all';
   const targets={reviews:'reviews-'+sub, media:'media',method:'reviews',platforms:'platforms',tips:'tips-'+sub,
-    plan:'plan',visibility:'visibility',prompt:'prompt-'+sub,content:'prompt-'+sub};
+    plan:'plan',visibility:'visibility',ideas:sub==='all'?'ideas':'prompt-'+sub,prompt:'prompt-'+sub,content:'prompt-'+sub};
   if(targets[page]){
     const anchor=document.getElementById(targets[page])||document.getElementById(page)||document.getElementById('ideas');
     if(page==='content'||page==='prompt')anchor.querySelector('details').open=true;
@@ -395,6 +458,8 @@ function followLink(){
   }else window.scrollTo(0,0);
 }
 root.addEventListener('click',async event=>{
+  const frame=event.target.closest('[data-story]');
+  if(frame){openStory(frame.dataset.story,Number(frame.dataset.index));return}
   const map=event.target.closest('[data-maps]');
   if(map)showMaps(brands[map.dataset.maps]);
   const counter=event.target.closest('.review-count');
@@ -416,7 +481,7 @@ root.addEventListener('click',async event=>{
   try{
     await navigator.clipboard.writeText(playbook[k].prompt);
     copy.textContent='Скопировано';
-    setTimeout(()=>{copy.textContent='Копировать промпт'},2000);
+    setTimeout(()=>{copy.innerHTML=icon('ui-copy')+'Копировать промпт'},2000);
   }catch{
     const box=document.getElementById('prompt-'+k).querySelector('details');
     box.open=true;
@@ -430,16 +495,30 @@ root.addEventListener('click',async event=>{
   }
 });
 root.addEventListener('change',event=>{
-  if(event.target.id!=='place')return;
+  const id=event.target.id;
+  if(id!=='place'&&id!=='story-place')return;
   const tab=activeTab(route()[0]);
   const before=event.target.getBoundingClientRect().top;
-  history.replaceState(null,'',href(tab,event.target.value));
+  history.replaceState(null,'',href(id==='story-place'?'ideas':tab,event.target.value));
   draw();
-  const picker=root.querySelector('#place');
+  const picker=document.getElementById(id);
   picker.focus({preventScroll:true});
   window.scrollBy(0,picker.getBoundingClientRect().top-before);
 });
+choices.addEventListener('click',event=>{
+  const btn=event.target.closest('[data-index]');
+  if(btn)setScene(btn.closest('[data-board]').dataset.board,Number(btn.dataset.index));
+});
 document.addEventListener('keydown',event=>{
+  const viewer=modal.open&&choices.querySelector('[data-board]');
+  if(viewer&&['ArrowLeft','ArrowRight'].includes(event.key)){
+    event.preventDefault();
+    const current=Number(viewer.querySelector('[aria-pressed="true"]').dataset.index);
+    const next=(current+(event.key==='ArrowRight'?1:2))%shotTimes.length;
+    setScene(viewer.dataset.board,next);
+    viewer.querySelector('button[aria-pressed="true"]').focus();
+    return;
+  }
   if(event.key==='Escape'&&!modal.open&&route()[0]==='sites')location.hash='#strategy';
 });
 document.querySelector('.tabs').addEventListener('click',event=>{

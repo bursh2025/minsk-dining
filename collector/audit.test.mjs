@@ -263,3 +263,58 @@ test('each brand and each PAUL address has sourced comparisons and a practical n
   assert.match(rivalComparison('paul'),/youtube.com/);
   assert.match(read('.github/workflows/ratings.yml'),/cp -r .*rivals.js/);
 });
+
+test('every comparison uses the matching local brand mark and every tab shows the four illustrated brands',()=>{
+  const marks=run('rivalMarks');
+  for(const name of new Set(Object.values(rivals).flat().map(c=>c.name))){
+    const file=marks[name];
+    assert.ok(file,name);
+    assert.ok(readFileSync('images/rivals/'+file).length>100,name);
+    assert.ok(run('rivalMark('+JSON.stringify(name)+')').includes('images/rivals/'+file));
+  }
+  for(const key of brands){
+    assert.ok(read('index.html').includes('id="art-'+key+'"'));
+    for(const tab of Object.keys(routes))assert.ok(overview(tab).includes('#art-'+key));
+  }
+});
+
+test('all nine storyboards have three labelled frames, a local image and a shareable section',()=>{
+  const {shotLists,shotTimes,storyCard}=run('({shotLists,shotTimes,storyCard})');
+  assert.equal(shotTimes.length,3);
+  for(const key of [...brands,...paulKeys.slice(1)]){
+    assert.equal(shotLists[key].length,3);
+    assert.ok(shotLists[key].every(caption=>caption.trim().length>0));
+    const html=storyCard(key);
+    assert.equal(html.match(/class="shot"/g).length,3);
+    for(const time of shotTimes)assert.ok(html.includes(time));
+    const src='images/stories/'+key+'.webp';
+    assert.ok(html.includes(src));
+    assert.equal(readFileSync(src).toString('ascii',8,12),'WEBP');
+    context.location.hash='#ideas/'+key;
+    assert.deepEqual([...route()],['ideas',key]);
+  }
+  context.location.hash='';
+  for(const key of paulKeys){
+    const html=overview('strategy',key);
+    assert.equal(html.match(/id="story-place"/g).length,1);
+    assert.ok(html.includes('id="prompt-'+key+'"'));
+  }
+});
+
+test('search and AI have separate samples, visible explanations and no invented zero counts',()=>{
+  try{
+    run("market={'2026-12-01':{search:{web:[5,18],ai:[2,8]}},'2026-12-08':{search:{web:[7,18]}}}");
+    const html=overview('reach');
+    assert.match(html,/7 из 18 запросов.+первых пяти результатах поиска/);
+    assert.match(html,/2 из 8 ответов/);
+    assert.equal(run("sampleBar('web')").match(/class="hit"/g).length,7);
+    assert.equal(run("sampleBar('ai')").match(/class="hit"/g).length,2);
+    assert.match(visibilityPage('all'),/08\.12\.2026.+01\.12\.2026/);
+    run("market={'2026-12-08':{search:{web:[0,18]}}}");
+    assert.match(run('searchSummary()'),/0 из 18 запросов/);
+    assert.doesNotMatch(run('searchSummary()'),/ответов/);
+    run('market={}');
+    assert.match(run('searchSummary()'),/Пока нет данных/);
+    assert.equal(run("sampleBar('web')"),'');
+  }finally{run('market=data')}
+});

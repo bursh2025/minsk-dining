@@ -20,17 +20,85 @@
   <link rel="icon" type="image/svg+xml" href="images/cloche.svg">
   <link rel="preload" href="fonts/Cormorant-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="dashboard.css?v=5">
+  <link rel="stylesheet" href="dashboard.css?v=6">
   <script defer src="projects.js?v=7"></script>
   <script defer src="showcase.js?v=2"></script>
-  <script defer src="focus.js?v=2"></script>
+  <script defer src="focus.js?v=3"></script>
   <script defer src="counts.js?v=1"></script>
-  <script defer src="playbook.js?v=3"></script>
-  <script defer src="rivals.js?v=2"></script>
-  <script defer src="dashboard.js?v=5"></script>
+  <script defer src="playbook.js?v=4"></script>
+  <script defer src="rivals.js?v=3"></script>
+  <script defer src="dashboard.js?v=6"></script>
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="icons" aria-hidden="true">
+    <symbol id="art-paris" viewBox="0 0 88 64">
+     <ellipse cx="43" cy="55" rx="33" ry="3" fill="#e8dcc5" stroke="none"/>
+     <g fill="#e7ae56">
+      <path d="M37 18q-5-7 4-8t4 8z"/>
+      <path d="M10 44C13 8 68 6 73 44Z" fill="#f3d9a1"/>
+      <path d="M40 17C64 18 70 34 71 43H60Q57 20 40 17" fill="#cd8942" stroke="none"/>
+      <path d="M9 42h65q4 1 1 5H8q-3-3 1-5Z" fill="#e9b360"/>
+      <path d="M5 47h73l-9 5H14z" fill="#fff9e9"/>
+      <path d="M30 53h24l4 3H26Z"/>
+     </g>
+     <path d="M19 36q2-9 12-13" stroke="white" stroke-width="4"/>
+     <path d="M57 25q7 6 8 13m-8-7 3 6M16 38h35" stroke-width="1.7"/>
+     <path d="m13 13 3 4m-9 4 5 2m10-15 1 5" stroke="#ad633f"/>
+     <path d="M68 4q0 8-7 9 7 0 7 9 1-9 8-9-8-1-8-9Z" fill="#e6a84d" stroke="#995425" stroke-width="1.5"/>
+     <path d="M78 20v7m-3-4h6" stroke="#ad633f"/>
+    </symbol>
+    <symbol id="art-milano" viewBox="0 0 88 64">
+     <ellipse cx="43" cy="56" rx="32" ry="3" fill="#e8dcc5" stroke="none"/>
+     <path d="M49 25 74 5c4-3 7 1 3 4L51 27" fill="#e6a952"/>
+     <path d="m46 20 7 9m-10-6 7 9m-10-6 7 9"/>
+     <path d="M13 40C15 32 22 30 29 30 29 17 42 13 48 18Q55 21 55 31C60 27 69 29 72 40Z" fill="#ecb65c"/>
+     <g stroke-width="1.9">
+      <path d="M25 37q10-11 20 2M34 30c-9-10 14-16 17 0m-12-5q6-5 8 7M32 31q9-9 19 3m-7 3q8-10 18 2m-5-4q6-5 10 1"/>
+      <path d="M35 14c-11 7-14-2-19-4Q30 6 35 14Zm2-1c-1-6 5-9 9-9q-1 8-9 9Z" fill="#79a277"/>
+     </g>
+     <circle cx="23" cy="32" r="6" fill="#df7853"/><path d="m20 26 5 4-1-6" stroke-width="1.8"/>
+     <circle cx="64" cy="33" r="5" fill="#de6a44"/>
+     <path d="M9 40q6 10 24 13v3h20v-3q17-2 23-13Z" fill="#f8eaca"/>
+     <path d="M24 46q22 9 42-1M7 38h72l-2 4H9Z" fill="#e5b05c"/>
+     <path d="M49 35q4-1 4 4v7q0 6 5 4" stroke="#a95725" stroke-width="3"/>
+    </symbol>
+    <symbol id="art-michel" viewBox="0 0 88 64">
+     <ellipse cx="42" cy="55" rx="33" ry="3" fill="#e8dcc5" stroke="none"/>
+     <g stroke="#c77d33">
+      <path d="M43 24a14 14 0 0 1 28 0" fill="#edb85b"/>
+      <path d="M57 2v4m-11-1 2 4M66 8l2-4m4 10 4-3m-2 10h6M38 12l4 2"/>
+     </g>
+     <path d="M60 28C81 21 76 43 58 43l-1-5q18-3 7-6l-4 1z" fill="#f8eaca"/>
+     <path d="M6 48h68q-7 7-34 7T6 48Z" fill="#ebb768"/>
+     <path d="M15 25q1 23 23 24 22 0 24-24Z" fill="#fdf1d9"/>
+     <path d="M58 31q-1 12-16 16l2-6q6-1 10-10Z" fill="#e7b874" stroke="none"/>
+     <path d="M21 33q1 5 7 9" stroke="#bb6a39"/>
+     <ellipse cx="38.5" cy="25" rx="23.5" ry="6.5" fill="#fffae8"/>
+     <ellipse cx="38.5" cy="26.2" rx="18.3" ry="4.3" fill="#aa5b36" stroke="none"/>
+     <path d="M38 25c-8-6-13 2 0 4 12-3 7-9 0-4Z" fill="#fff5d5" stroke="none"/>
+     <path d="M23 15C28 11 18 9 24 4m9 12c5-5-5-7 0-12m-19 14c4-3-2-5 1-8" stroke-width="2.1"/>
+    </symbol>
+    <symbol id="art-paul" viewBox="0 0 88 64">
+     <ellipse cx="43" cy="53" rx="35" ry="3" fill="#e8dcc5" stroke="none"/>
+     <path d="M21 32Q1 40 9 54q5-7 19-9L59 42q11 0 22 11 1-19-17-23Z" fill="#e8a153"/>
+     <path d="M22 30q-5 4-6 11l8 6q6-6 14-7L55 39l9 8 9-6-5-12Z" fill="#f7c674"/>
+     <path d="M15 34q1-12 15-16l11 18q-8 3-13 8Z" fill="#e3a34f"/>
+     <path d="M58 17q14 6 15 16L60 44q-3-6-13-8Z" fill="#e39a45"/>
+     <path d="M27 18Q45 9 61 18l-9 22q-9-4-16 0Z" fill="#f4bd63"/>
+     <path d="M28 19q17-6 31 1l-2 4q-12-5-27 0Z" fill="#d27a34" stroke="none"/>
+     <path d="m31 24 5 11m20-11-5 11m-21-9 12-3m15 4-10-2m-27 7 7-7m34 1 7 6m-57 9 5 4m57-3 5-3" stroke="#a85d2a" stroke-width="1.9"/>
+     <path d="M34 20q10-4 18 0M20 30l4-5m40 0 3 4" stroke="#fff1bc" stroke-width="3.3"/>
+     <path d="m21 10 4 3M35 5l1 3m15-3-1 3m16 2-4 3" stroke="#bb6937" stroke-width="2.5"/>
+    </symbol>
+    <symbol id="ui-strategy" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="m16 8-2.4 5.6L8 16l2.4-5.6L16 8Z" fill="currentColor"/><path d="M12 2.5V4m9.5 8H20M12 20v1.5M4 12H2.5"/></symbol>
+    <symbol id="ui-reach" viewBox="0 0 24 24"><path d="M12 3.8A8 8 0 1 0 19 11M16.5 16.5l5 5M18 1.5Q18.6 6 23 6.5 18.5 7 18 11 17 7 13 6.5 17 6 18 1.5Z"/><path d="M7.5 12q.5 2.8 3.1 3.3"/></symbol>
+    <symbol id="ui-rivals" viewBox="0 0 24 24"><path d="M2 21V10h6v11m0 0V5h8v16m0 0v-8h6v8Zm3-6h0M2 21h20"/><path d="M12 9v7m-2-5 2-2"/></symbol>
+    <symbol id="ui-measure" viewBox="0 0 24 24"><path d="M3 20h18M5 17v-5m6 5V8m6 9v-6"/><path d="m4 8 6-5 6 4 5-5m0 4V2h-4"/></symbol>
+    <symbol id="ui-film" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 9h20M6 4l3 5m3-5 3 5m3-5 3 5m-11 3 5 2.5L10 17z"/></symbol>
+    <symbol id="ui-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2.6"/><path d="M15.5 5.5V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8.5a2 2 0 0 0 2 2h.5"/></symbol>
+    <symbol id="ui-path" viewBox="0 0 24 24"><circle cx="5" cy="18" r="3"/><path d="M8 18h8c6 0 6-7 0-7H8c-5 0-5-7 0-7h9m0 0-3-3m3 3-3 3"/></symbol>
+    <symbol id="ui-idea" viewBox="0 0 24 24"><path d="M9 17c0-3-4-3-4-9a7 7 0 1 1 14 0c0 6-4 6-4 9Zm0 3h6m-5 2h4M9 8q0-2 2-3"/></symbol>
+    <symbol id="ui-review" viewBox="0 0 24 24"><path d="M6 3H18Q22 3 22 7V14Q22 18 18 18h-6l-6 4v-4q-4 0-4-4V7q0-4 4-4Z"/><path d="m12 6 1.4 2.8 3 .5-2.2 2.1.5 3.1-2.7-1.6-2.7 1.6.5-3.1-2.2-2.1 3-.5Z" fill="currentColor" stroke="none"/></symbol>
     <symbol id="pin" viewBox="0 0 24 24">
       <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.95"/>
     </symbol>
@@ -61,9 +129,9 @@
     </button>
   </header>
   <nav class="tabs" aria-label="Разделы">
-    <a href="#strategy" data-page="strategy">Стратегия</a>
-    <a href="#reach" data-page="reach">SEO и ИИ</a>
-    <a href="#rivals" data-page="rivals">Конкуренты</a>
+    <a href="#strategy" data-page="strategy"><svg aria-hidden="true"><use href="#ui-strategy"/></svg>Стратегия</a>
+    <a href="#reach" data-page="reach"><svg aria-hidden="true"><use href="#ui-reach"/></svg>SEO и ИИ</a>
+    <a href="#rivals" data-page="rivals"><svg aria-hidden="true"><use href="#ui-rivals"/></svg>Конкуренты</a>
   </nav>
   <main>
     <div id="report" aria-live="polite"></div>

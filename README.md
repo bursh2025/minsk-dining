@@ -20,6 +20,12 @@
 
 Примеры прямых ссылок — [все пекарни](https://bursh2025.github.io/minsk-dining/#reviews/paul) и [Dana Mall](https://bursh2025.github.io/minsk-dining/#reach/paul-dana). Ссылки на прежние разделы открывают соответствующий текущий экран.
 
+## Сюжеты и иллюстрации
+
+В [сюжетах для публикаций](https://bursh2025.github.io/minsk-dining/#ideas) три кадра на 15 секунд. Эскизы для обсуждения съёмки созданы в ImageGen. Люди, блюда и интерьеры вымышлены. В каждой карточке можно открыть кадр, выбрать время или перейти к следующему кадру стрелками на клавиатуре. Esc закрывает просмотр. Выбор PAUL в карточке и в сюжете синхронизирован. Ссылка вида [#ideas/paul-dana](https://bursh2025.github.io/minsk-dining/#ideas/paul-dana) открывает конкретный сюжет.
+
+Девять раскадровок в `images/stories` хранятся по одной на бренд и ещё по одной на каждую пекарню PAUL. Для каждой используйте один WebP с тремя равными вертикальными кадрами слева направо, подписи в `shotLists` и тайминг `shotTimes` в `playbook.js`. Изображения загружаются по мере прокрутки. Графика брендов и разделов задана в SVG внутри `index.html`.
+
 ## Отзывы
 
 [GitHub Actions](https://github.com/bursh2025/minsk-dining/actions/workflows/ratings.yml) запускает сбор каждый понедельник в 06:00 UTC, около 09:00 по Минску. При ручном запуске оставьте `preview` включённым для проверки без сохранения. Повторный запуск в этот день дополняет пропуски. Код не публикует тексты отзывов и их разбор. В недельной сумме используются только счётчики. Рейтинги идут отдельно из market.json.
@@ -67,6 +73,8 @@ GitHub Actions публикует статические файлы ветки `
 Первые четыре карточки используют собственные композиции. Ключ `scene` указывает на шаблон в [index.html](./index.html), расположение элементов задаёт [style.css](./style.css). При смене состава проектов обновите заголовок, описание и резервные ссылки в `noscript` в [index.html](./index.html), а также [обложку для мессенджеров](./images/preview.jpg) размером 1200 × 630.
 
 ## Материалы
+
+Значки в сравнениях хранятся в `images/rivals`. Источники для [Blackberry](https://cafe-blackberry.by/catering), [YumYarosh](https://yumyarosh.by/guests/), [Сорренто](https://sorrento.ru/sorrentominsk/), [Грюнвальда](https://elavash87.wixsite.com/grunvald/menus-5), [Тьерри](https://thierry.by/), [Зерна](https://cafezerno.taplink.ws/), [Zavtraki](https://zavtraki.by/) — страницы заведений. Для [VARKA](https://play.google.com/store/apps/details?id=ru.quickresto.loyalty.varkacoffee) использован значок приложения. Для [Coffee Embassy](https://yandex.by/maps/org/coffee_embassy/20921301472/) и [Spaghetteria](https://yandex.by/maps/org/spagetteriya/205462902344/) использованы изображения из карточек Яндекс Карт. У Spaghetteria на фото фирменная вывеска.
 
 Фотографии, иллюстрации и фирменные знаки взяты из проектов [Café de Paris](https://bursh2025.github.io/cafe-de-paris-minsk/), [Michel](https://bursh2025.github.io/michel-minsk/), [Milano](https://bursh2025.github.io/milano-preview/) и [PAUL](https://bursh2025.github.io/PAULL/). Ссылки на Яндекс Карты ведут к карточкам заведений. Для Google Maps использованы идентификатор места Café de Paris и поиск по названию и адресу остальных заведений.
 
