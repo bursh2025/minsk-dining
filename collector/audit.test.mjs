@@ -61,6 +61,33 @@ test('the strategy overview exposes each action, success measure and platform pr
   }
 });
 
+test('strategy thumbnails match the brand in both layouts and the baker stays the same at all five locations',()=>{
+  const html=overview('strategy');
+  for(const key of brands){
+    const file='images/concepts/'+key+'.webp';
+    const content=readFileSync(file);
+    assert.equal(content.toString('ascii',8,12),'WEBP');
+    assert.equal(html.split('src="'+file+'"').length-1,2);
+    assert.ok(strategyCard(key).includes('src="'+file+'" alt="Эскиз · '));
+    assert.ok(html.includes(playbook[key].brief));
+  }
+  for(const key of paulKeys){
+    assert.ok(strategyCard(key).includes('images/concepts/paul.webp'));
+    assert.match(playbook[key].prompt,/ИИ-аватар/);
+  }
+  for(const tab of ['reach','rivals'])assert.ok(!overview(tab).includes('images/concepts/'));
+});
+
+test('Michel prices are identified as a concept on mobile and in the full card',()=>{
+  const mini=overview('strategy').split('<section class="orbit"')[0];
+  for(const view of [mini,strategyCard('michel')]){
+    assert.match(view,/Идея конструктора/);
+    assert.match(view,/3 мини-блюда по 10 руб/);
+  }
+  assert.match(strategyCard('michel'),/До запуска.*вес.*себестоимость.*30 руб/);
+  assert.match(playbook.michel.prompt,/Не выноси цену в рекламу/);
+});
+
 test('the search overview includes the website plan, three queries per brand and every month',()=>{
   for(const key of Object.keys(playbook)){
     const html=overview('reach',key.startsWith('paul')?key:'paul');

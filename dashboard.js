@@ -82,17 +82,16 @@ const icon = id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
 const comparisonDate='2026-12-21';
 const order=['paris','milano','michel','paul'];
 const sectionHeading=(label,help='')=>'<div class="section-title"><h2>'+esc(label)+'</h2>'+ (help?note(help):'')+'</div>';
-const shortTasks={
-  paris:'Разделить заявки на банкет и выезд',
-  milano:'Сравнить ролики о зале и пасте',
-  michel:'Снять 12 роликов о завтраках',
-  paul:'Снять 5 сценок с бариста',
-  'paul-international':'Снять спор о завтраках',
-  'paul-marx':'Обыграть поздний завтрак',
-  'paul-avenue':'Показать вход от метро',
-  'paul-dana':'Снять выбор круассана',
-  'paul-zamok':'Снять перерыв за кофе'
+const conceptAlts={
+  paris:'Банкетный стол с белыми цветами и бордовыми бантами на салфетках',
+  milano:'Виниловая пластинка и столик на двоих в свете лампы',
+  michel:'Три мини-порции на одной доске — тост с авокадо, лосось с яйцом и сырник',
+  paul:'Кудрявый французский пекарь PAUL улыбается гостю'
 };
+function conceptArt(brand,decorative=false){
+  return '<span class="concept-art"><img src="images/concepts/'+brand+'.webp" alt="'+
+    (decorative?'':esc('Эскиз · '+conceptAlts[brand]))+'"></span>';
+}
 const strongPoints={
   paris:'Цена банкета и расчёт порций',
   milano:'Из меню сразу к брони',
@@ -144,14 +143,17 @@ function mobileBrief(tab,keys){
         const m=profile(b,type);
         return '<span>'+icon(type)+(m.approx?'≈'+abbreviated(m.n).replace(' тыс.','К'):m.text)+'</span>';
       }).join('');
-      summary='<b>'+esc(shortTasks[k])+'</b><small class="goal">'+esc(playbook[k].goal)+'</small><span class="mini-reviews">'+icon('bubble')+count(sum?.total)+
+      const idea=playbook[b.scene];
+      summary='<span class="brief-idea"><b>'+esc(idea.brief)+'</b><small>'+esc(k===b.scene?idea.goal:playbook[k].focus)+'</small></span>'+
+        '<span class="mini-reviews">'+icon('bubble')+count(sum?.total)+
         (sum?.seen<sum?.capacity?'*':'')+(sum&&reviewDelta(sum)!=null?weeklyDelta(sum):'')+'</span><span class="mini-social">'+audience+'</span>';
     }else if(tab==='reach'){
       summary='<b>'+esc(priorities[k].title)+'</b><small>«'+esc(playbook[k].seo[0])+'»</small>';
     }else{
       summary='<b>'+rivals[k].map(c=>'<span class="rival-line">'+rivalMark(c.name)+esc(c.name.replace(' на Грушевке',''))+'</span>').join('')+'</b><small>'+esc(strongPoints[k])+'</small>';
     }
-    return '<button class="brief" type="button" data-jump="card-'+b.scene+'" data-brand="'+b.scene+'"><strong>'+emblem(b.scene)+esc(b.name)+'</strong>'+summary+'</button>';
+    return '<button class="brief" type="button" data-jump="card-'+b.scene+'" data-brand="'+b.scene+'">'+
+      (tab==='strategy'?conceptArt(b.scene,true):'')+'<strong>'+emblem(b.scene)+esc(b.name)+'</strong>'+summary+'</button>';
   });
   return '<div class="snapshot">'+(tab==='reach'?searchSummary():'')+'<div class="mini-grid">'+
     '<svg class="branches" viewBox="0 0 400 560" preserveAspectRatio="none" aria-hidden="true"><path d="M96 112 V185 Q96 207 117 221 L200 280 L283 221 Q304 207 304 185 V112 M96 448 V375 Q96 353 117 339 L200 280 L283 339 Q304 353 304 375 V448"/></svg>'+
@@ -213,8 +215,8 @@ function mapLinks(k){
 function strategyCard(k){
   const a=playbook[k], b=selectedBrand(k);
   return '<div class="priority"><h3>'+esc(a.focus)+'</h3>'+mapLinks(k)+'</div>'+
-    '<p class="task">'+esc(a.test)+'</p>'+
-    '<p class="measure"><b>'+icon('ui-measure')+'Как оценить</b> '+esc(a.measure)+'</p>'+
+    '<div class="concept">'+conceptArt(b.scene)+'<div><p class="task">'+esc(a.test)+'</p>'+
+    '<p class="measure"><b>'+icon('ui-measure')+(k==='michel'?'До запуска':'Как оценить')+'</b> '+esc(a.measure)+'</p></div></div>'+
     '<div class="metrics">'+reviewMetric(k)+socialMetric(b,'instagram')+socialMetric(b,'threads')+'</div>'+
     '<div class="tools"><span class="rank" title="Площадки в порядке приоритета">'+platformOrder(k).map((name,i)=>i?esc(name):'<b>'+esc(name)+'</b>').join(' <i>›</i> ')+'</span>'+
     '<button type="button" class="copy" data-copy="'+k+'">' + icon('ui-copy') + 'Копировать промпт</button></div>';
