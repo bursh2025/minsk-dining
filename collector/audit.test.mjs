@@ -11,38 +11,83 @@ const context=createContext({
   archive,data,location:{hash:''},document:{querySelector(){return {}}}
 });
 const run=code=>runInContext(code,context);
-for(const file of ['projects.js','focus.js','counts.js','dashboard.js']){
+for(const file of ['projects.js','focus.js','counts.js','playbook.js','dashboard.js']){
   run(read(file).split("root.addEventListener('click'")[0]);
 }
 run('weekly=archive;market=data');
-const {places,scope,route,countersFor,searchPage,reviewPage,platformsPage,planPage,months,priorities,routes,weeklyDelta}
-  =run('({places,scope,route,countersFor,searchPage,reviewPage,platformsPage,planPage,months,priorities,routes,weeklyDelta})');
+const {places,scope,route,countersFor,searchPage,reviewPage,platformsPage,planPage,months,priorities,routes,weeklyDelta,
+  playbook,overview,sheet,profile,groupAudience,cardData,hubData}
+  =run('({places,scope,route,countersFor,searchPage,reviewPage,platformsPage,planPage,months,priorities,routes,weeklyDelta,playbook,overview,sheet,profile,groupAudience,cardData,hubData})');
 
-test('four linked screens work for all eight addresses, the PAUL network and the overview',()=>{
+test('four linked screens and four brand nodes share one central summary',()=>{
   assert.equal(places.length,8);
   assert.equal(scope('paul').length,5);
   assert.deepEqual([...places.map(p=>p.id)].sort(),locations.map(x=>x.id).sort());
-  assert.deepEqual(Object.keys(routes),['reach','reviews','media','plan']);
-  const html=read('index.html');
-  assert.equal(html.match(/<nav[^>]+>[\s\S]+?<\/nav>/)[0].match(/<a /g).length,4);
-  for(const key of ['', 'paul',...places.map(p=>p.slug)]){
-    const list=scope(key);
-    const pages=[searchPage(key,list),reviewPage(key,list),platformsPage(key,list),planPage(key)];
-    for(const text of pages)assert.doesNotMatch(text,/undefined|NaN|Бюджет|История|калькулятор|конкуренты/i);
-    assert.equal(pages[0].match(/class="advice"/g).length,3);
-    assert.equal(pages[2].match(/class="tier level/g).length,4);
-    assert.match(pages[2],/Стоит ли вести Relax.by/);
-    const first=pages[2].split('data-name="')[1].split('"')[0];
-    assert.equal(first,!key||key.startsWith('paul')?'Google и Яндекс Карты':'Instagram');
-    assert.equal(pages[3].match(/class="month"/g).length,months.length);
-    assert.match(pages[1],/За неделю/);
-    for(const p of list)assert.ok(priorities[p.slug].question);
+  assert.deepEqual(Object.keys(routes),['strategy','reviews','media','reach']);
+  assert.equal(read('index.html').match(/<nav[^>]+>[\s\S]+?<\/nav>/)[0].match(/<a /g).length,4);
+  for(const key of Object.keys(routes)){
+    const map=overview(key);
+    assert.equal(map.match(/class="node"/g).length,4);
+    assert.ok(map.includes('href="#'+key+'/all"'));
+    for(const brand of ['paris','michel','milano','paul'])assert.ok(map.includes('href="#'+key+'/'+brand+'"'));
+  }
+  for(const key of ['all','paul',...places.map(p=>p.slug)]){
+    for(const page of [...Object.keys(routes),'plan','platforms','tips','method','prompt','content']){
+      const html=sheet(page,key);
+      assert.doesNotMatch(html,/undefined|NaN|Бюджет|История|калькулятор/i);
+      assert.equal(html.includes('id="place"'),key.startsWith('paul'));
+      if(key.startsWith('paul'))for(const p of scope('paul'))assert.ok(html.includes('value="'+p.slug+'"'));
+    }
+    const tiers=platformsPage(key);
+    assert.equal(tiers.match(/class="tier level/g).length,4);
+    assert.match(tiers,/Relax.by/);
+    const first=tiers.split('</span>')[1].split('</button>')[0];
+    assert.equal(first,key==='all'||key.startsWith('paul')?'Google и Яндекс Карты':'Instagram');
+    assert.equal(planPage(key).match(/<option /g).length,months.length);
+    if(key!=='all'){
+      assert.equal(playbook[key].seo.length,3);
+      assert.ok(playbook[key].prompt.length>100&&playbook[key].measure);
+      assert.match(searchPage(key),/Тест без бренда/);
+    }
+    if(scope(key).length===1)assert.ok(priorities[key].question);
   }
   assert.equal(months.length,13);
   months.forEach(([date,tag],i)=>{
     assert.equal(date,new Date(Date.UTC(2026,11+i)).toISOString().slice(0,7));
     assert.match(tag,/^(?:SEO|AEO|GEO)(?: · (?:AEO|GEO))*$/);
   });
+});
+
+test('audience is by brand, handles rounded numbers, duplicates and gaps',()=>{
+  const paul=scope('paul')[0].brand;
+  try{
+    run("market={'2026-12-21':data['2026-12-21']}");
+    assert.equal(groupAudience('instagram').size,4);
+    assert.equal(groupAudience('threads').size,3);
+    assert.match(groupAudience('instagram').text,/69 тыс/);
+    assert.match(groupAudience('threads').text,/6,7 тыс/);
+    run("market={'2027-01-11':{audience:{paul:{instagram:'1,090',threads:'1.1K'}}},'2027-01-18':{audience:{paul:{instagram:'1,099',threads:'1.1K'}}}}");
+    assert.equal(groupAudience('instagram').size,1);
+    assert.equal(profile(paul,'instagram').delta,'+9');
+    assert.equal(profile(paul,'threads').delta,'—');
+    run('market={}');
+    assert.equal(groupAudience('instagram').text,'—');
+    assert.doesNotMatch(overview('media'),/NaN|undefined/);
+  }finally{run('market=data')}
+});
+
+test('weekly totals flow into the hub and nodes, older ratings retain their date',()=>{
+  try{
+    run("weekly={'2026-12-21':archive['2026-12-21'],'2026-12-28':JSON.parse(JSON.stringify(archive['2026-12-21']))};weekly['2026-12-28']['115601659483'].reviews+=9");
+    assert.match(hubData('reviews')[2],/\+9 за неделю/);
+    assert.equal(cardData('reviews','michel')[1],'+9 за неделю');
+    assert.match(reviewPage('michel'),/21.12.2026/);
+    run("delete weekly['2026-12-28']['115601659483'].googleCount");
+    assert.equal(cardData('reviews','michel')[1],'Часть данных');
+    assert.match(overview('reviews'),/Неполный срез/);
+    run("weekly={}");
+    assert.doesNotMatch(overview('reviews'),/NaN|undefined/);
+  }finally{run('weekly=archive')}
 });
 
 test('same-day counts never include votes or the network as a sixth PAUL',()=>{
@@ -57,6 +102,24 @@ test('same-day counts never include votes or the network as a sixth PAUL',()=>{
   assert.equal(all.sum.total,11139);
   assert.equal(all.sum.change,null);
   assert.equal(all.prevDate,'2026-12-14');
+});
+
+test('public star ratings are tied to one address and within the five-star scale',()=>{
+  const slugs=places.map(p=>p.slug);
+  for(const [date,day] of Object.entries(data)){
+    const cards=day.cards||{};
+    for(const [key,record] of Object.entries(cards)){
+      assert.ok(slugs.includes(key));
+      for(const field of ['google','yandex','relax']){
+        const n=record[field];
+        if(n==null&&date!=='2026-12-21')continue;
+        assert.ok(Number.isFinite(n)&&n>=1&&n<=5,key+' / '+field);
+      }
+    }
+    if(date==='2026-12-21')assert.equal(Object.keys(cards).length,8);
+  }
+  assert.doesNotMatch(reviewPage('paul'),/class="rating"/);
+  assert.equal(reviewPage('paul-dana').match(/class="rating"/g).length,3);
 });
 
 test('week is seven days, one measure per place and source, missing is not zero',()=>{
@@ -106,13 +169,13 @@ test('search observations are dated, partial repeats do not replace unobserved v
   const old=searchPage('milano',scope('milano'));
   try{
     run("market={...data,'2099-12-01':{search:{web:[12,18]}}}");
-    assert.match(searchPage('',places),/<b>12 /);
+    assert.match(searchPage('all'),/<b>12 /);
     assert.equal(searchPage('milano',scope('milano')),old);
   }finally{run('market=data')}
 });
 
 test('legacy references and untrusted routes remain usable',()=>{
-  for(const [hash,page,k] of [['#overview','reviews',''],['#audit/paul','reach','paul'],['#paul-marx/2026-12-20','reviews','paul-marx'],['#constructor','reach',''],['#media/__proto__','media',''],['#sites','sites','']]){
+  for(const [hash,page,k] of [['#overview','reviews',''],['#audit/paul','reach','paul'],['#paul-marx/2026-12-20','reviews','paul-marx'],['#constructor','strategy',''],['#media/__proto__','media',''],['#sites','sites','']]){
     context.location.hash=hash;
     assert.deepEqual([...route()],[page,k]);
   }

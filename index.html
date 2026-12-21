@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#faf7f0">
   <title>Аналитика заведений — Минск</title>
-  <meta name="description" content="Café de Paris, Michel, Milano и PAUL в Минске. Поиск и ответы ИИ, отзывы за неделю, приоритеты площадок и план на месяц.">
+  <meta name="description" content="Café de Paris, Michel, Milano и PAUL в Минске. Стратегия, отзывы, подписчики и поисковые запросы по восьми адресам.">
   <link rel="canonical" href="https://bursh2025.github.io/minsk-dining/">
   <meta property="og:url" content="https://bursh2025.github.io/minsk-dining/">
   <meta property="og:type" content="website">
@@ -20,12 +20,13 @@
   <link rel="icon" type="image/svg+xml" href="images/cloche.svg">
   <link rel="preload" href="fonts/Cormorant-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="dashboard.css?v=1">
+  <link rel="stylesheet" href="dashboard.css?v=3">
   <script defer src="projects.js?v=6"></script>
   <script defer src="showcase.js?v=2"></script>
   <script defer src="focus.js?v=1"></script>
   <script defer src="counts.js?v=1"></script>
-  <script defer src="dashboard.js?v=2"></script>
+  <script defer src="playbook.js?v=1"></script>
+  <script defer src="dashboard.js?v=3"></script>
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="icons" aria-hidden="true">
@@ -41,22 +42,25 @@
   </svg>
 
   <header class="masthead">
-    <a class="brand" href="#reach"><img src="images/cloche.svg" width="46" height="32" alt="">Минск</a>
-    <select id="place" aria-label="Заведение или адрес"><option value="">Все заведения</option></select>
+    <h1><a href="#strategy">Минск <em>·</em> 4 бренда</a></h1>
+    <time id="stamp"></time>
+    <a class="gallery-link" href="#sites" aria-label="Витрина сайтов">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      <span>Сайты</span>
+    </a>
     <button type="button" class="share" aria-label="Поделиться ссылкой" hidden>
       <svg aria-hidden="true"><use href="#share"/></svg><span>Поделиться</span>
     </button>
   </header>
-
   <nav class="tabs" aria-label="Разделы">
-    <a href="#reach">Поиск и ИИ</a>
-    <a href="#reviews">Отзывы</a>
-    <a href="#media">Площадки</a>
-    <a href="#plan">План</a>
+    <a href="#strategy" data-page="strategy">Стратегия</a>
+    <a href="#reviews" data-page="reviews">Отзывы</a>
+    <a href="#media" data-page="media">Подписчики</a>
+    <a href="#reach" data-page="reach">SEO и ИИ</a>
   </nav>
   <main>
-  <div id="report"></div>
-  <div class="collection" aria-label="Проекты" hidden></div>
+    <div id="report" aria-live="polite"></div>
+    <div class="collection" aria-label="Проекты" hidden></div>
     <noscript>
       <a href="https://bursh2025.github.io/cafe-de-paris-minsk/">Café de Paris ↗</a>
       <a href="https://bursh2025.github.io/michel-minsk/">Michel ↗</a>
@@ -64,7 +68,6 @@
       <a href="https://bursh2025.github.io/PAULL/">PAUL ↗</a>
     </noscript>
   </main>
-  <footer><a href="#sites">Витрина сайтов ↗</a></footer>
 
   <template id="card">
     <article>
