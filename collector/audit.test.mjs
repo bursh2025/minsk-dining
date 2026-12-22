@@ -451,3 +451,50 @@ test('meal totals use menu portions in both price modes',()=>{
     assert.ok(overview('prices').includes(html));
   }finally{context.location.hash=''}
 });
+
+test('five film ideas have original posters, timed scripts and ten distinct dated examples',()=>{
+  const {reelIdeas,reelDetail,clipCheck,shotTimes}=run('({reelIdeas,reelDetail,clipCheck,shotTimes})');
+  assert.deepEqual(Object.keys(reelIdeas).sort(),[...brands,'minsk'].sort());
+  const ids=new Set();
+  for(const [key,idea] of Object.entries(reelIdeas)){
+    const poster=readFileSync('images/reels/'+key+'.webp');
+    assert.equal(poster.toString('ascii',8,12),'WEBP');
+    assert.ok(idea.alt&&idea.title&&idea.trick&&idea.invitation&&idea.measure);
+    assert.equal(idea.beats.length,shotTimes.length);
+    assert.equal(idea.watch.length,2);
+    const html=reelDetail(key,'paul');
+    assert.doesNotMatch(html,/undefined|NaN/);
+    for(const [id,author,day,views,topic] of idea.watch){
+      assert.match(id,/^[a-zA-Z0-9_-]{11}$/);
+      assert.ok(author&&topic&&html.includes('https://www.youtube.com/watch?v='+id));
+      assert.ok(day<=clipCheck&&html.includes('datetime="'+day+'"'));
+      assert.ok(Number.isInteger(views)&&views>0);
+      ids.add(id);
+    }
+  }
+  assert.equal(ids.size,10);
+});
+
+test('film links preserve each PAUL clue and its own metric without changing other scripts',()=>{
+  const {bakeryClues,reelHash,reelKey,reelText,reelSection}=run('({bakeryClues,reelHash,reelKey,reelText,reelSection})');
+  assert.deepEqual(Object.keys(bakeryClues).sort(),paulKeys.slice(1).sort());
+  assert.equal(new Set(Object.values(bakeryClues)).size,5);
+  const old=context.location.hash;
+  try{
+    for(const k of paulKeys){
+      context.location.hash=reelHash(k,'paul');
+      assert.deepEqual([...route()],['reels',k==='paul'?'all':k]);
+      const text=reelText('paul',k);
+      if(k!=='paul'){
+        assert.ok(text.includes(bakeryClues[k]));
+        assert.ok(text.includes(playbook[k].measure));
+      }
+      context.location.hash=reelHash(k,'milano');
+      assert.equal(reelKey(),'milano');
+      assert.match(reelSection(k),/data-reel="milano"[^>]+aria-pressed="true"/);
+      assert.equal(reelText('milano',k),reelText('milano','paul'));
+    }
+    context.location.hash='#reels/all/constructor';
+    assert.equal(reelKey(),'paul');
+  }finally{context.location.hash=old}
+});

@@ -3,7 +3,7 @@
 const root = document.querySelector('#report');
 const routes = {strategy:'Стратегия', reach:'SEO и ИИ', rivals:'Конкуренты', prices:'Цены'};
 const otherViews = {plan:'reach', tips:'reach', visibility:'reach', reviews:'strategy', media:'strategy',
-  platforms:'strategy', ideas:'strategy', prompt:'strategy', content:'strategy', method:'strategy'};
+  platforms:'strategy', reels:'strategy', ideas:'strategy', prompt:'strategy', content:'strategy', method:'strategy'};
 const brands = Object.fromEntries(projects.map(b=>[b.scene,b]));
 const places = projects.flatMap(brand=>brand.locations.map(p=>({
   ...p, brand, id:p.yandex.match(/\/(\d+)\/$/)[1], label:p.short?'PAUL · '+p.short:brand.name
@@ -122,7 +122,7 @@ function picker(k,id='place'){
 }
 function storyShortcut(tab){
   if(tab==='prices')return '<button type="button" class="story-jump" data-jump="baskets">Цена заказа '+icon('chevron')+'</button>';
-  return tab==='strategy'?'<button type="button" class="story-jump" data-jump="ideas">'+icon('ui-film')+'Сюжеты роликов</button>':'';
+  return tab==='strategy'?'<button type="button" class="story-jump" data-jump="reels">'+icon('ui-film')+'5 идей для видео</button>':'';
 }
 function mobileBrief(tab,keys){
   const cards=keys.map(k=>{
@@ -306,9 +306,98 @@ function fieldNotes(type,keys){
     '<div class="field-grid">'+cards+'</div>'+note(plan?'Начните с одной проверки на адрес. Сравните с такими же сменами по кассе, посадкам или оплатам. Результатов пока нет.':
     'По прямой между зданиями на Яндекс Картах, округлено до 10 м. Для ТЦ указан этаж, если он известен. Время пешком зависит от входа. Условия и цены нужно сверить на месте.')+'</section>';
 }
+
+// The second hash segment keeps the bakery. The third picks one of the five concepts.
+function reelKey(){
+  const [page]=route();
+  const key=location.hash.split('/')[2];
+  return page==='reels'&&Object.hasOwn(reelIdeas,key)?key:'paul';
+}
+function reelHash(bakery,key){
+  return '#reels/'+(bakery==='paul'?'all':bakery)+'/'+key;
+}
+function reelImage(key,big=false){
+  return '<img src="images/reels/'+key+'.webp" width="840" height="1050" decoding="async" '+
+    (big?'alt="'+esc(reelIdeas[key].alt)+'"':'alt="" loading="lazy"')+'>';
+}
+function reelReference([id,author,day,views,topic]){
+  return '<a class="reel-example" target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/watch?v='+id+'">'+
+    '<span class="reel-play" aria-hidden="true">▶</span><span><b>'+esc(topic)+'&nbsp;↗</b><small>'+esc(author)+' · '+
+    '<time datetime="'+day+'">'+dateText(day)+'</time> · '+number(views)+' просм.</small></span></a>';
+}
+function reelBeats(key,bakery){
+  const beats=reelIdeas[key].beats.slice();
+  if(key==='paul'&&bakeryClues[bakery])beats[1]=bakeryClues[bakery];
+  return beats;
+}
+function reelMeasure(key,bakery){
+  return key==='paul'&&bakeryClues[bakery]?playbook[bakery].measure:reelIdeas[key].measure;
+}
+function reelText(key,bakery){
+  const idea=reelIdeas[key];
+  const name=key==='paul'&&bakery!=='paul'?addressLabel(bakery):idea.label;
+  return [name+' · '+idea.title,idea.hook,...reelBeats(key,bakery).map((text,i)=>shotTimes[i]+' — '+text),
+    idea.trick,idea.invitation,reelMeasure(key,bakery),'Примеры на YouTube',...idea.watch.map(([id,author])=>author+' · https://www.youtube.com/watch?v='+id)].join('\n');
+}
+function reelDetail(key,bakery){
+  const idea=reelIdeas[key];
+  const steps=reelBeats(key,bakery).map((text,i)=>'<li><b>'+shotTimes[i]+'</b>'+esc(text)+'</li>').join('');
+  const branch=key==='paul'?picker(bakery,'reel-place'):'';
+  return '<div class="reel-script"><div class="reel-lead">'+
+    '<button class="reel-mini" type="button" data-enlarge="'+key+'" aria-haspopup="dialog" aria-label="Увеличить иллюстрацию">'+reelImage(key)+'</button>'+
+    '<div><p class="reel-meta">'+esc(idea.label)+' · 15 секунд</p><h3>'+esc(idea.title)+'</h3>'+
+    '<p class="reel-hook">'+esc(idea.hook)+'</p></div>'+branch+'</div>'+
+    '<ol>'+steps+'</ol>'+
+    '<div class="reel-tools"><button type="button" data-enlarge="'+key+'" aria-haspopup="dialog">'+icon('ui-idea')+'Эскиз крупно</button>'+
+    '<button type="button" data-script="'+key+'">'+icon('ui-copy')+'Копировать сценарий</button></div></div>'+
+    '<div class="reel-watch"><h4>Что посмотреть на YouTube</h4>'+idea.watch.map(reelReference).join('')+
+    '<p class="reel-action"><b>Приём</b> · '+esc(idea.trick)+'</p><p class="reel-action">'+esc(idea.invitation)+'</p><p class="reel-metric"><b>Как оценить</b> · '+esc(reelMeasure(key,bakery))+'</p></div>';
+}
+function reelSection(bakery){
+  const key=reelKey();
+  const choices=Object.entries(reelIdeas).map(([id,idea],i)=>
+    '<button type="button" data-reel="'+id+'" aria-controls="reel-detail" aria-pressed="'+(id===key)+'" aria-label="'+
+    esc(idea.label+' · '+idea.title)+'">'+reelImage(id)+'<span class="reel-number">0'+(i+1)+'</span>'+
+    '<span class="reel-label"><small>'+esc(idea.label)+'</small><b>'+esc(idea.title)+'</b></span></button>').join('');
+  return '<section class="support reel-series" id="reels" aria-labelledby="reel-title" tabindex="-1">'+
+    '<div class="section-title"><h2 id="reel-title">5 идей для роликов</h2>'+
+    '<button type="button" data-jump="ideas">'+icon('ui-film')+'Ещё сюжеты '+icon('chevron')+'</button></div>'+
+    '<div class="reel-picker" role="group" aria-label="Выберите сюжет">'+choices+'</div>'+
+    '<div class="reel-detail" id="reel-detail" aria-live="polite">'+reelDetail(key,bakery)+'</div>'+
+    note('Идеи для теста · иллюстрации ИИ. Просмотры из поисковой выдачи YouTube на '+dateText(clipCheck)+
+      ' могут отставать от счётчиков. Подборка международная, без рейтинга по Минску.')+'</section>';
+}
+function setReel(key,bakery){
+  for(const button of root.querySelectorAll('[data-reel]')){
+    button.setAttribute('aria-pressed',String(button.dataset.reel===key));
+  }
+  document.getElementById('reel-detail').innerHTML=reelDetail(key,bakery);
+}
+async function copyReel(button){
+  const text=reelText(button.dataset.script,document.getElementById('place').value);
+  try{
+    await navigator.clipboard.writeText(text);
+    const original=button.innerHTML;
+    button.disabled=true;
+    button.textContent='Скопировано';
+    setTimeout(()=>{button.innerHTML=original;button.disabled=false},2000);
+  }catch{
+    heading('Сценарий ролика');
+    const field=document.createElement('textarea');
+    field.className='reel-plain';
+    field.setAttribute('aria-label','Скопируйте сценарий вручную');
+    field.readOnly=true;
+    field.value=text;
+    choices.append(field);
+    modal.showModal();
+    field.focus();
+    field.select();
+  }
+}
+
 function strategyExtras(keys){
   return '<p class="note goal-note">Цели на 22.12.2026–21.01.2027. Сравниваем среднее за день с предыдущими четырьмя неделями. Берём те же дни недели и часы, исключаем праздники. Утро — до 12:00.</p>'+
-    fieldNotes('month-checks',keys)+platformPyramid()+archivedTables()+
+    reelSection(keys.find(k=>k.startsWith('paul')))+fieldNotes('month-checks',keys)+platformPyramid()+archivedTables()+
     '<section class="support" id="ideas" tabindex="-1">'+sectionHeading('Сюжеты для публикаций','Эскизы ИИ · 15 секунд. Нажмите на кадр, чтобы рассмотреть его.')+
     '<div class="ideas">'+keys.map(storyCard).join('')+'</div>'+
     note('Люди, блюда и интерьеры на иллюстрациях вымышлены. Для публикации нужны кадры из самих заведений.')+'</section>';
@@ -461,7 +550,8 @@ function followLink(){
   if(page==='sites')return;
   showArchive(page);
   const sub=k||'all';
-  const targets={reviews:'reviews-'+sub, media:'media',method:'reviews',platforms:'platforms',tips:'tips-'+sub,
+  if(page==='reels')setReel(reelKey(),document.getElementById('place').value);
+  const targets={reels:'reels',reviews:'reviews-'+sub, media:'media',method:'reviews',platforms:'platforms',tips:'tips-'+sub,
     plan:'plan',visibility:'visibility',ideas:sub==='all'?'ideas':'prompt-'+sub,prompt:'prompt-'+sub,content:'prompt-'+sub};
   if(targets[page]){
     const anchor=document.getElementById(targets[page])||document.getElementById(page)||document.getElementById('ideas');
@@ -475,6 +565,26 @@ function followLink(){
   }else window.scrollTo(0,0);
 }
 root.addEventListener('click',async event=>{
+  const idea=event.target.closest('[data-reel]');
+  if(idea){
+    const bakery=document.getElementById('place').value;
+    const key=idea.dataset.reel;
+    showArchive('reels');
+    history.replaceState(null,'',reelHash(bakery,key));
+    setReel(key,bakery);
+    return;
+  }
+  const enlarge=event.target.closest('[data-enlarge]');
+  if(enlarge){
+    const key=enlarge.dataset.enlarge;
+    heading(reelIdeas[key].title);
+    choices.innerHTML='<div class="reel-poster">'+reelImage(key,true)+'</div>';
+    modal.showModal();
+    modal.scrollTop=0;
+    return;
+  }
+  const script=event.target.closest('[data-script]');
+  if(script){await copyReel(script);return}
   const basis=event.target.closest('[data-basis]');
   if(basis){
     const small=!!basis.closest('.snapshot');
@@ -492,6 +602,15 @@ root.addEventListener('click',async event=>{
   if(map)showMaps(brands[map.dataset.maps]);
   const shortcut=event.target.closest('[data-jump]');
   if(shortcut){
+    if(shortcut.dataset.jump==='reels'){
+      showArchive('reels');
+      const key=root.querySelector('[data-reel][aria-pressed="true"]').dataset.reel;
+      history.replaceState(null,'',reelHash(document.getElementById('place').value,key));
+    }
+    if(shortcut.dataset.jump==='ideas'){
+      const bakery=document.getElementById('place').value;
+      history.replaceState(null,'',href('ideas',bakery==='paul'?'':bakery));
+    }
     if(shortcut.dataset.jump==='summary'){
       document.querySelector('.tabs [aria-current]').focus({preventScroll:true});
       window.scrollTo(0,0);
@@ -518,10 +637,10 @@ root.addEventListener('click',async event=>{
 });
 root.addEventListener('change',event=>{
   const id=event.target.id;
-  if(id!=='place'&&id!=='story-place')return;
+  if(!['place','story-place','reel-place'].includes(id))return;
   const tab=activeTab(route()[0]);
   const before=event.target.getBoundingClientRect().top;
-  const hash=tab==='prices'?priceHash(event.target.value,byWeight()):href(id==='story-place'?'ideas':tab,event.target.value);
+  const hash=id==='reel-place'?reelHash(event.target.value,'paul'):tab==='prices'?priceHash(event.target.value,byWeight()):href(id==='story-place'?'ideas':tab,event.target.value);
   history.replaceState(null,'',hash);
   draw();
   const picker=document.getElementById(id);
