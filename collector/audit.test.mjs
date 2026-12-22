@@ -11,7 +11,7 @@ const context=createContext({
   archive,data,location:{hash:''},document:{querySelector(){return {}}}
 });
 const run=code=>runInContext(code,context);
-for(const file of ['projects.js','focus.js','counts.js','playbook.js','rivals.js','prices.js','dashboard.js']){
+for(const file of ['projects.js','focus.js','counts.js','playbook.js','rivals.js','prices.js','threads-draft.js','priorities.js','dashboard.js']){
   run(read(file).split("root.addEventListener('click'")[0]);
 }
 run('weekly=archive;market=data');
@@ -496,5 +496,56 @@ test('film links preserve each PAUL clue and its own metric without changing oth
     }
     context.location.hash='#reels/all/constructor';
     assert.equal(reelKey(),'paul');
+  }finally{context.location.hash=old}
+});
+
+test('the first strategy screen has four choices, with details on separate routes',()=>{
+  const front=run("focusPage('strategy','')");
+  assert.equal(front.match(/class="brand-stop"/g).length,4);
+  assert.doesNotMatch(front,/<table|ad-mock|<textarea/);
+  const clips=[];
+  for(const key of ['paris','milano','michel','paul']){
+    assert.ok(front.includes('#strategy/'+key));
+    assert.ok(run("focusPage('strategy','"+key+"')").includes(playbook[key].goal));
+    const film=run("focusPage('reels','"+key+"')");
+    clips.push(...film.matchAll(/instagram\.com\/p\/([A-Za-z0-9_-]+)\//g));
+    assert.ok(run("focusPage('ads','"+key+"')").includes(key==='paris'?'Яндекс Директ':'Meta Ads'));
+  }
+  assert.equal(new Set(clips.map(m=>m[1])).size,6);
+  for(const item of scope('paul'))assert.ok(run("bakerPrompt('"+item.slug+"')").includes(item.address));
+  assert.equal(run("Object.keys(paidSearch).length"),3);
+  assert.equal(run("parisThreads.draft('Где поесть в Минске?').photos.length"),2);
+  assert.ok(run("parisThreads.draft('Где поесть в Бресте?').skip"));
+  context.location.hash='#reels/all/minsk';
+  assert.equal(run("isFocusPage('reels')"),false);
+  context.location.hash='';
+});
+
+test('the Pages build includes every local script and style used by the report',()=>{
+  const files=read('.github/workflows/ratings.yml').split('\n').find(line=>line.includes('cp -r index.html')).trim().split(/\s+/);
+  const assets=read('index.html').matchAll(/(?:src|href)="([\w.-]+\.(?:css|js))(?:\?[^"]*)?"/g);
+  for(const [,name] of assets)assert.ok(files.includes(name),name);
+});
+
+test('ad campaigns pair six local posters and clips without loading media on entry',()=>{
+  const old=context.location.hash;
+  try{
+    for(const id of ['gift','hall','catering','milano','michel','paul']){
+      const isParis=['gift','hall','catering'].includes(id);
+      context.location.hash=isParis?'#ads/paris/'+id:'#ads/'+id;
+      const markup=run('focusPage(...route())');
+      assert.doesNotMatch(markup,/<video/);
+      assert.match(markup,/data-kind="film"/);
+      assert.match(markup,/data-kind="image"/);
+      for(const suffix of ['.jpg','-cover.jpg','.mp4']){
+        const file='images/ads/'+id+suffix;
+        assert.ok(markup.includes(file),file);
+        const data=readFileSync(file);
+        if(suffix==='.mp4')assert.equal(data.toString('ascii',4,8),'ftyp');
+        else assert.equal(data.readUInt16BE(),0xffd8);
+      }
+    }
+    context.location.hash='#ads/paris/constructor';
+    assert.equal(run('parisCampaign()'),'gift');
   }finally{context.location.hash=old}
 });

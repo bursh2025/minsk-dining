@@ -2,7 +2,7 @@
 
 const root = document.querySelector('#report');
 const routes = {strategy:'Стратегия', reach:'SEO и ИИ', rivals:'Конкуренты', prices:'Цены'};
-const otherViews = {plan:'reach', tips:'reach', visibility:'reach', reviews:'strategy', media:'strategy',
+const otherViews = {ads:'strategy', threads:'strategy', plan:'reach', tips:'reach', visibility:'reach', reviews:'strategy', media:'strategy',
   platforms:'strategy', reels:'strategy', ideas:'strategy', prompt:'strategy', content:'strategy', method:'strategy'};
 const brands = Object.fromEntries(projects.map(b=>[b.scene,b]));
 const places = projects.flatMap(brand=>brand.locations.map(p=>({
@@ -520,7 +520,7 @@ function draw(){
   document.body.dataset.screen=sites?'gallery':'overview';
   document.body.dataset.page=tab;
   for(const a of document.querySelectorAll('.tabs a')){
-    a.href=a.dataset.page==='prices'&&tab==='prices'&&byWeight()?priceHash(paulKey,true):href(a.dataset.page,paulKey==='paul'?'':paulKey);
+    a.href=a.dataset.page==='strategy'?'#strategy':a.dataset.page==='prices'&&tab==='prices'&&byWeight()?priceHash(paulKey,true):href(a.dataset.page,paulKey==='paul'?'':paulKey);
     if(a.dataset.page===tab)a.setAttribute('aria-current','page');
     else a.removeAttribute('aria-current');
   }
@@ -528,6 +528,9 @@ function draw(){
   if(sites){
     root.replaceChildren();
     if(!collection.querySelector('article'))projects.forEach(render);
+  }else if(isFocusPage(page)){
+    root.innerHTML=focusPage(page,k);
+    wireFocus(root.firstElementChild);
   }else{
     root.innerHTML=overview(tab,paulKey);
     showArchive(page);
@@ -548,6 +551,7 @@ function jump(target){
 function followLink(){
   const [page,k]=route();
   if(page==='sites')return;
+  if(isFocusPage(page)){window.scrollTo(0,0);return}
   showArchive(page);
   const sub=k||'all';
   if(page==='reels')setReel(reelKey(),document.getElementById('place').value);
@@ -640,7 +644,7 @@ root.addEventListener('change',event=>{
   if(!['place','story-place','reel-place'].includes(id))return;
   const tab=activeTab(route()[0]);
   const before=event.target.getBoundingClientRect().top;
-  const hash=id==='reel-place'?reelHash(event.target.value,'paul'):tab==='prices'?priceHash(event.target.value,byWeight()):href(id==='story-place'?'ideas':tab,event.target.value);
+  const hash=event.target.closest('.plan-board')?href(route()[0],event.target.value):id==='reel-place'?reelHash(event.target.value,'paul'):tab==='prices'?priceHash(event.target.value,byWeight()):href(id==='story-place'?'ideas':tab,event.target.value);
   history.replaceState(null,'',hash);
   draw();
   const picker=document.getElementById(id);
@@ -668,7 +672,8 @@ document.querySelector('.tabs').addEventListener('click',event=>{
   if(!active)return;
   event.preventDefault();
   history.replaceState(null,'',active.hash);
-  showArchive(active.dataset.page);
+  if(active.dataset.page==='strategy')draw();
+  else showArchive(active.dataset.page);
   window.scrollTo(0,0);
 });
 let ready=false;
@@ -677,7 +682,7 @@ window.addEventListener('hashchange',event=>{
   const oldTab=activeTab(new URL(event.oldURL).hash.slice(1).split('/')[0]||'strategy');
   const tab=activeTab(route()[0]);
   const k=route()[1];
-  if(tab==='prices'||tab!==oldTab||!root.querySelector('.orbit')||root.querySelector('#place').value!==(k.startsWith('paul')?k:'paul'))draw();
+  if(isFocusPage(route()[0])||tab==='prices'||tab!==oldTab||!root.querySelector('.orbit')||root.querySelector('#place').value!==(k.startsWith('paul')?k:'paul'))draw();
   if(tab!==oldTab&&Object.hasOwn(routes,route()[0])&&!location.hash.endsWith('/2'))window.scrollTo(0,0);
   else followLink();
 });
