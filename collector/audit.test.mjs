@@ -11,22 +11,22 @@ const context=createContext({
   archive,data,location:{hash:''},document:{querySelector(){return {}}}
 });
 const run=code=>runInContext(code,context);
-for(const file of ['projects.js','focus.js','counts.js','playbook.js','rivals.js','dashboard.js']){
+for(const file of ['projects.js','focus.js','counts.js','playbook.js','rivals.js','prices.js','dashboard.js']){
   run(read(file).split("root.addEventListener('click'")[0]);
 }
 run('weekly=archive;market=data');
-const {places,scope,route,countersFor,strategyCard,reviewPage,platformOrder,planPage,months,priorities,routes,weeklyDelta,
-  playbook,overview,profile,groupAudience,rivals,rivalComparison,visibilityPage,hubData}
-  =run('({places,scope,route,countersFor,strategyCard,reviewPage,platformOrder,planPage,months,priorities,routes,weeklyDelta,playbook,overview,profile,groupAudience,rivals,rivalComparison,visibilityPage,hubData})');
+const {places,scope,route,countersFor,strategyCard,reviewPage,attention,launchCopy,planPage,months,priorities,routes,weeklyDelta,
+  playbook,overview,profile,groupAudience,rivals,rivalComparison,visibilityPage,hub}
+  =run('({places,scope,route,countersFor,strategyCard,reviewPage,attention,launchCopy,planPage,months,priorities,routes,weeklyDelta,playbook,overview,profile,groupAudience,rivals,rivalComparison,visibilityPage,hub})');
 const brands=['paris','milano','michel','paul'];
 const paulKeys=['paul',...scope('paul').map(p=>p.slug)];
 
-test('all three tabs retain the four brands and the PAUL selector without linking to separate screens',()=>{
+test('all four tabs retain the four brands and the PAUL selector without linking to separate screens',()=>{
   assert.equal(places.length,8);
   assert.equal(scope('paul').length,5);
   assert.deepEqual([...places.map(p=>p.id)].sort(),locations.map(x=>x.id).sort());
-  assert.deepEqual(Object.keys(routes),['strategy','reach','rivals']);
-  assert.equal(read('index.html').match(/<nav[^>]+>[\s\S]+?<\/nav>/)[0].match(/<a /g).length,3);
+  assert.deepEqual(Object.keys(routes),['strategy','reach','rivals','prices']);
+  assert.equal(read('index.html').match(/<nav[^>]+>[\s\S]+?<\/nav>/)[0].match(/<a /g).length,4);
   for(const tab of Object.keys(routes)){
     for(const selected of paulKeys){
       const html=overview(tab,selected);
@@ -45,20 +45,36 @@ test('all three tabs retain the four brands and the PAUL selector without linkin
   }
 });
 
-test('the strategy overview exposes each action, success measure and platform priorities',()=>{
+test('monthly goals match each place and the selected bakery on both layouts',()=>{
+  const units=new Set();
   for(const key of Object.keys(playbook)){
     const html=overview('strategy',key.startsWith('paul')?key:'paul');
     const card=strategyCard(key);
-    for(const field of ['test','measure']){
+    for(const field of ['goal','unit','test','measure']){
       const value=playbook[key][field];
       assert.ok(value&&card.includes(value)&&html.includes(value),key+' / '+field);
     }
+    const mini=html.split('<section class="orbit"')[0];
+    assert.ok(mini.includes(playbook[key].goal)&&mini.includes(playbook[key].unit));
+    assert.match(playbook[key].goal,/\d/);
+    if(key.startsWith('paul-'))units.add(playbook[key].unit);
     assert.ok(playbook[key].prompt.length>100);
-    const ranking=platformOrder(key);
-    assert.equal(ranking.length,4);
-    assert.ok(ranking.includes('Сайт')&&ranking.includes('Карты')&&ranking.includes('Relax.by'));
-    assert.equal(ranking[0],key.startsWith('paul')?'Reels и Shorts':key==='paris'?'Сайт':'Instagram');
   }
+  assert.equal(units.size,5);
+  assert.match(overview('strategy'),/22\.12\.2026–21\.01\.2027/);
+});
+
+test('one shared attention pyramid shows seven ranked hypotheses adding up to 100%',()=>{
+  const html=overview('strategy');
+  assert.match(hub('strategy'),/data-jump="platforms"/);
+  assert.match(html,/id="platforms"[^]*гипотеза[^]*Реальные доли пока неизвестны/);
+  assert.equal(attention.reduce((total,row)=>total+row[1],0),100);
+  assert.deepEqual(attention.map(row=>row[0]).join('/'),'Instagram/Карты/Агрегаторы/Threads/TikTok/YouTube/Новостные порталы');
+  for(const [i,[name,share]] of attention.entries()){
+    assert.ok(share>0&&(!i||share<=attention[i-1][1]));
+    assert.ok(html.includes(share+'%</span><b>'+name+'</b>'));
+  }
+  assert.equal(html.match(/class="tier"/g).length,7);
 });
 
 test('strategy thumbnails match the brand in both layouts and the baker stays the same at all five locations',()=>{
@@ -69,33 +85,36 @@ test('strategy thumbnails match the brand in both layouts and the baker stays th
     assert.equal(content.toString('ascii',8,12),'WEBP');
     assert.equal(html.split('src="'+file+'"').length-1,2);
     assert.ok(strategyCard(key).includes('src="'+file+'" alt="Эскиз · '));
-    assert.ok(html.includes(playbook[key].brief));
+    assert.ok(html.includes(playbook[key].focus));
   }
   for(const key of paulKeys){
     assert.ok(strategyCard(key).includes('images/concepts/paul.webp'));
     assert.match(playbook[key].prompt,/ИИ-аватар/);
   }
-  for(const tab of ['reach','rivals'])assert.ok(!overview(tab).includes('images/concepts/'));
+  for(const tab of ['reach','rivals','prices'])assert.ok(!overview(tab).includes('images/concepts/'));
 });
 
-test('Michel prices are identified as a concept on mobile and in the full card',()=>{
+test('Michel prices are confined to the unapproved concept',()=>{
   const mini=overview('strategy').split('<section class="orbit"')[0];
-  for(const view of [mini,strategyCard('michel')]){
-    assert.match(view,/Идея конструктора/);
-    assert.match(view,/3 мини-блюда по 10 руб/);
-  }
-  assert.match(strategyCard('michel'),/До запуска.*вес.*себестоимость.*30 руб/);
+  assert.doesNotMatch(mini,/10 руб|30 руб/);
+  assert.match(strategyCard('michel'),/Идея конструктора.*3 мини-блюда по 10 руб/);
+  assert.match(strategyCard('michel'),/До запуска.*вес.*себестоимость.*30 руб.*не согласована/);
   assert.match(playbook.michel.prompt,/Не выноси цену в рекламу/);
 });
 
-test('the search overview includes the website plan, three queries per brand and every month',()=>{
+test('search leads with launch copy and keeps measurement, advice and plan folded',()=>{
   for(const key of Object.keys(playbook)){
     const html=overview('reach',key.startsWith('paul')?key:'paul');
+    const lead=html.split('<details>')[0];
+    assert.equal((html.match(/<details><summary>/g)||[]).length,3);
+    assert.doesNotMatch(html,/<details open/);
+    assert.match(lead,/Первый месяц · Запуск сайтов.*заголовки и тексты/);
+    assert.doesNotMatch(lead,/timeline|Замеры поиска|рекомендации по сайтам|План на год|Что могут искать/);
+    for(const value of launchCopy[key])assert.ok(lead.includes(value),key+' / '+value);
     assert.equal(playbook[key].seo.length,3);
-    for(const query of playbook[key].seo)assert.ok(html.includes(query),key+' / '+query);
-    for(const field of ['page','result','seo','aeo','geo']){
+    for(const field of ['seo','aeo','geo']){
       const value=priorities[key][field];
-      assert.ok(value&&html.includes(value),key+' / '+field);
+      assert.ok(value&&html.includes(value)&&!lead.includes(value),key+' / '+field);
     }
     if(scope(key).length===1)assert.ok(priorities[key].question);
   }
@@ -128,16 +147,17 @@ test('audience is by brand, handles rounded numbers, duplicates and gaps',()=>{
   }finally{run('market=data')}
 });
 
-test('weekly totals flow into the hub and nodes, older ratings retain their date',()=>{
+test('week-over-week figures stay in the archive with dated ratings',()=>{
   try{
     run("market={'2026-12-21':data['2026-12-21']}");
     run("weekly={'2026-12-21':archive['2026-12-21'],'2026-12-28':JSON.parse(JSON.stringify(archive['2026-12-21']))};weekly['2026-12-28']['115601659483'].reviews+=9");
-    assert.match(hubData('strategy')[2],/\+9 за неделю/);
-    assert.match(overview('strategy'),/Michel · [^"]+ · \+9 за неделю/);
+    assert.match(reviewPage('michel'),/>\+9<\/span>/);
+    assert.doesNotMatch(hub('strategy'),/\+9|отзыв/);
+    assert.doesNotMatch(strategyCard('michel'),/\+9|отзыв/);
     assert.match(reviewPage('michel'),/21.12.2026/);
     run("delete weekly['2026-12-28']['115601659483'].googleCount");
-    assert.match(overview('strategy'),/Michel · [^"]+ · часть данных/);
-    assert.match(overview('strategy'),/Неполный срез/);
+    assert.match(reviewPage('michel'),/\*<\/b>/);
+    assert.doesNotMatch(hub('strategy'),/Неполный срез/);
     run("weekly={}");
     assert.doesNotMatch(overview('strategy'),/NaN|undefined/);
   }finally{run('weekly=archive;market=data')}
@@ -244,15 +264,18 @@ test('search baseline comes from the fixed non-brand query sample',()=>{
   assert.equal(queriesWith(url=>url.hostname==='relax.by'||url.hostname.endsWith('.relax.by')),first.relax[0]);
 });
 
-test('strategy includes inline review counts, profiles and address-specific map links',()=>{
+test('strategy hides counts and tables but keeps profile links and all location maps',()=>{
   try{
     run("market={'2026-12-21':data['2026-12-21']}");
     const home=overview('strategy');
     assert.ok(home.includes('data-maps="paul"'));
     for(const key of brands){
       const card=strategyCard(key);
-      assert.match(card,/\breview-count\b/);
-      assert.match(card,/\bsocial-count\b/);
+      assert.doesNotMatch(card,/review-count|social-count|подписчиков/);
+      assert.match(card,/profile-link/);
+      assert.match(home,/id="reviews" hidden/);
+      assert.match(home,/id="media" hidden/);
+      assert.doesNotMatch(home,/mini-social|mini-reviews/);
       const handle=scope(key)[0].brand.social;
       const ig='https://www.instagram.com/'+handle+'/';
       const th='https://www.threads.com/'+(key==='paris'?'search?q=':'@')+handle;
@@ -282,6 +305,8 @@ test('each brand and each PAUL address has sourced comparisons and a practical n
       for(const field of ['edge','why','move','url']){
         assert.ok(c[field]&&comparison.includes(c[field])&&html.includes(c[field]),key+' / '+c.name+' / '+field);
       }
+      assert.ok(comparison.includes('class="hook">'+c.why+'</b>'));
+      assert.ok(overview('rivals',key.startsWith('paul')?key:'paul').split('<section class="orbit"')[0].includes(c.why));
       assert.equal(new URL(c.url).protocol,'https:');
       assert.ok(html.includes(c.name));
     }
@@ -344,4 +369,85 @@ test('search and AI have separate samples, visible explanations and no invented 
     assert.match(run('searchSummary()'),/Пока нет данных/);
     assert.equal(run("sampleBar('web')"),'');
   }finally{run('market=data')}
+});
+
+test('Minsk prices compare like items, each side has a dated public menu',()=>{
+  const {priceRows,priceBooks,priceDate,priceExtras}=run('({priceRows,priceBooks,priceDate,priceExtras})');
+  const html=priceExtras();
+  for(const key of brands){
+    const comparisons=priceRows(key,false);
+    assert.equal(comparisons.length,4);
+    for(const row of comparisons){
+      assert.ok(row.a>0&&row.b>0);
+      assert.equal(row.delta,row.a-row.b);
+      assert.ok(Math.abs(row.percent-100*(row.a-row.b)/row.b)<=0.050001);
+      for(const id of [row.book,row.peer]){
+        const b=priceBooks[id];
+        assert.equal(new URL(b.url).protocol,'https:');
+        assert.ok(b.date<=priceDate&&html.includes(b.date)&&html.includes(b.url));
+      }
+    }
+  }
+  assert.match(read('.github/workflows/ratings.yml'),/cp -r .*prices\.js/);
+  assert.match(read('index.html'),/prices\.js[^]*dashboard\.js/);
+});
+
+test('weight comparison handles missing data and different serving sizes without mixing units',()=>{
+  const {priceRows,priceHash}=run('({priceRows,priceHash})');
+  assert.equal(priceRows('michel',false)[0].delta,-500);
+  assert.equal(priceRows('michel',true)[0].delta,477); // 15,38 − 10,61
+  assert.equal(priceRows('paris',false)[2].percent,-2.5);
+  assert.equal(priceRows('paris',true)[0].delta,8);
+  assert.equal(priceRows('paul',false)[0].delta,170);
+  for(const row of priceRows('milano',true)){
+    assert.equal(row.a,null);
+    assert.equal(row.delta,null);
+    assert.equal(row.percent,null);
+    assert.ok(row.b>0);
+  }
+  for(const key of paulKeys){
+    assert.ok(priceRows(key).every(r=>r.book==='paul'));
+    context.location.hash=priceHash(key,true);
+    assert.equal(route()[0],'prices');
+    assert.equal(route()[1],key==='paul'?'all':key);
+    const html=overview('prices',key);
+    assert.match(html,/BYN за 100 г/);
+    assert.doesNotMatch(html,/NaN|undefined|Infinity|[<>]null[<>]/);
+    assert.match(html,/общее меню PAUL/);
+  }
+  context.location.hash='';
+});
+
+test('research covers eight places and keeps branch choices distinct',()=>{
+  const {localChoices,monthTests}=run('({localChoices,monthTests})');
+  assert.equal(monthTests.length,10);
+  assert.equal(Object.keys(localChoices).length,8);
+  const local=overview('rivals');
+  for(const p of places){
+    const {rows,hook}=localChoices[p.slug];
+    assert.ok(monthTests.some(t=>t[0]===p.slug));
+    assert.ok(rows.length>=3&&local.includes(hook));
+    for(const [name,where,why,url] of rows){
+      assert.ok(name&&where&&why&&local.includes(url));
+      assert.equal(new URL(url).protocol,'https:');
+      if(where.startsWith('≈'))assert.ok(parseInt(where.slice(2))<=1000);
+    }
+    if(p.slug.startsWith('paul-')){
+      for(const tab of ['rivals','strategy'])assert.ok(overview(tab,p.slug).includes('data-point="'+p.slug+'" open'));
+      assert.match(overview('prices',p.slug),/class="picked"/);
+    }
+  }
+});
+
+test('meal totals use menu portions in both price modes',()=>{
+  const {basketSection}=run('({basketSection})');
+  const html=basketSection();
+  for(const price of ['72,00','88,00','114,00','21,50','33,50','11,40','16,40','16,00']){
+    assert.ok(html.includes('<b>'+price+'</b>'),price);
+  }
+  try{
+    context.location.hash='#prices/all/100g';
+    assert.equal(basketSection(),html);
+    assert.ok(overview('prices').includes(html));
+  }finally{context.location.hash=''}
 });

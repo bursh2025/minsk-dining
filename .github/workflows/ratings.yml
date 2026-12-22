@@ -97,7 +97,7 @@ jobs:
       - run: |
           node --test collector/test.mjs collector/*.test.mjs
           mkdir site
-          cp -r index.html style.css dashboard.css projects.js showcase.js focus.js counts.js playbook.js rivals.js dashboard.js images fonts site/
+          cp -r index.html style.css dashboard.css projects.js showcase.js focus.js counts.js playbook.js rivals.js prices.js dashboard.js images fonts site/
           node collector/publish.mjs site
       - uses: actions/upload-pages-artifact@v3
         with:
