@@ -502,14 +502,34 @@ test('film links preserve each PAUL clue and its own metric without changing oth
 test('guest acquisition cards have local covers, live destinations and the Threads mark',()=>{
   const html=run('growthCards()');
   const css=read('priorities.css');
-  for(const [key,dest] of Object.entries({maps:'#reviews/all',search:'#reach',talk:'#threads/paris',baker:'#ads/paul'})){
+  for(const [key,dest] of Object.entries({maps:'#reviews/all',search:'#reach',talk:'#threads/paris',baker:'#ads/paul',research:'#research',photos:'#photos'})){
     assert.ok(html.includes('class="growth-card '+key+'" href="'+dest+'"'));
+    if(key==='photos') {
+      assert.ok(css.includes('url(images/dining/michel.webp)'));
+      continue;
+    }
     const cover=key==='baker'?'images/concepts/paul.webp':'images/growth/'+key+'.webp';
     assert.ok(css.includes('url('+cover+')'));
     assert.equal(readFileSync(cover).toString('ascii',8,12),'WEBP');
   }
   assert.ok(html.includes('href="#threads"'));
   assert.ok(read('index.html').includes('id="threads"'));
+});
+
+test('each venue has a dish, a full image and nearby search choices',()=>{
+  const gallery=run("focusPage('photos','')");
+  const search=run("focusPage('research','')");
+  assert.equal((gallery.match(/data-shot=/g)||[]).length,8);
+  assert.equal(run("focusPage('growth','')"),run("focusPage('strategy','')"));
+  for(const key of run('places.map(p=>p.slug)')){
+    assert.ok(search.includes('value="'+key+'"'));
+    assert.ok(run("localChoices['"+key+"'].rows.length")>0);
+    assert.ok(gallery.includes('data-shot="'+key+'"'));
+    const path='images/dining/'+key;
+    assert.ok(gallery.includes(path+'.webp'));
+    assert.equal(readFileSync(path+'.webp').toString('ascii',8,12),'WEBP');
+    assert.equal(readFileSync(path+'.jpg').readUInt16BE(),0xffd8);
+  }
 });
 
 test('strategy cards use current profile precision and exact review counters for each brand',()=>{

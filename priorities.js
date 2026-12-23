@@ -150,14 +150,146 @@ function parisMonths(){
     '<br>Гость искал Café de Paris, а попадал на список пекарен PAUL. Меню и бронь приходилось искать заново. Лучше вести сразу на страницу ресторана с меню и кнопкой «Забронировать».</p>'+
     '<small>Источник — снимки статистики профиля компании. Сравниваем итоги за 1–30 ноября с 1–31 октября. Данные могут быть неполными. Маршруты и нажатия не подтверждают визиты.</small></section>';
 }
+// One image per address. Keys match the venue slugs in projects.js.
+const venuePhotos={
+  paris:['Лосось в икорном соусе с картофельным пюре','Лосось на белой скатерти у арочного окна и зеркальной стены'],
+  milano:['Лингвини в соусе биск с креветками','Лингвини с креветками на фоне бирюзового дивана и зеркал'],
+  michel:['Авокадо-тост','Тост с авокадо и фисташками на фоне арки и кирпичной стены'],
+  'paul-international':['Сырники с ванильным соусом и ягодами','Сырники с ягодами в зале с изображением старинной тележки пекаря'],
+  'paul-marx':['Классический круассан','Круассан и кофе на столике у высоких окон'],
+  'paul-avenue':['Эклер «Фисташка и малина»','Эклер с малиной в зале с деревянными лопатами для хлеба'],
+  'paul-dana':['Круассан с миндальным кремом','Миндальный круассан на фоне витрины с багетами в Dana Mall'],
+  'paul-zamok':['Лимонная тарталетка с меренгой','Тарталетка с подрумяненной меренгой на фоне витрины в «Замке»']
+};
+function venueLabel(place){
+  const mall=place.slug==='paul-dana'||place.slug==='paul-zamok';
+  return place.brand.name+(mall?' · '+place.short:'');
+}
+function resourcePage(title,subtitle,body){
+  return '<section class="plan-board resource-page"><a class="resource-back" href="#growth">← Как привлечь гостей</a>'+
+    '<h2>'+title+'</h2><p class="resource-sub">'+subtitle+'</p>'+body+'</section>';
+}
+function venueGallery(){
+  const cards=Object.entries(venuePhotos).map(([key,[dish,alt]])=>{
+    const place=scope(key)[0];
+    return '<button class="venue-shot" data-shot="'+key+'" type="button" aria-haspopup="dialog">'+
+      '<img src="images/dining/'+key+'.webp" width="640" height="800" loading="lazy" alt="'+esc(alt)+'">'+
+      '<span class="shot-info"><strong>'+esc(venueLabel(place))+'</strong><span>'+esc(place.address)+'</span></span>'+
+      '<span class="shot-dish">'+esc(dish)+'</span></button>';
+  }).join('');
+  return resourcePage('Блюда в интерьере','Восемь кадров, созданных ИИ по фотографиям залов и блюд. Перед публикацией в рекламе сверьте подачу и наличие блюда в этой точке.',
+    '<div class="venue-grid">'+cards+'</div>');
+}
+function showVenuePhoto(trigger){
+  const keys=Object.keys(venuePhotos);
+  let index=keys.indexOf(trigger.dataset.shot);
+  if(index<0)return;
+  const dialog=document.createElement('dialog');
+  dialog.className='shot-dialog';
+  dialog.setAttribute('aria-labelledby','shot-title');
+  dialog.innerHTML='<header><div aria-live="polite"><strong id="shot-title"></strong><small></small></div>'+
+    '<button type="button" aria-label="Закрыть" autofocus>×</button></header>'+
+    '<img alt=""><p></p><footer><button type="button" aria-label="Предыдущий кадр">←</button>'+
+    '<span></span><button type="button" aria-label="Следующий кадр">→</button><a download>Скачать JPG ↓</a></footer>';
+  const picture=dialog.querySelector('img');
+  function turn(step){
+    index=(index+step+keys.length)%keys.length;
+    const key=keys[index],place=scope(key)[0], [dish,alt]=venuePhotos[key];
+    const path='images/dining/'+key;
+    dialog.querySelector('strong').textContent=venueLabel(place);
+    dialog.querySelector('small').textContent=place.address;
+    dialog.querySelector('p').textContent=dish;
+    dialog.querySelector('footer span').textContent=(index+1)+' / '+keys.length;
+    picture.alt=alt;
+    picture.style.backgroundImage='url("'+path+'.webp")';
+    picture.src=path+'.jpg';
+    dialog.querySelector('a').href=picture.src;
+  }
+  const [close,previous,next]=dialog.querySelectorAll('button');
+  close.onclick=()=>dialog.close();
+  previous.onclick=()=>turn(-1);
+  next.onclick=()=>turn(1);
+  dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
+  dialog.onkeydown=e=>{
+    if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+      e.preventDefault();
+      turn(e.key==='ArrowRight'?1:-1);
+    }
+  };
+  let start;
+  picture.ontouchstart=e=>{start=e.touches.length===1?e.touches[0]:null};
+  picture.ontouchend=e=>{
+    if(!start)return;
+    const end=e.changedTouches[0], dx=end.clientX-start.clientX;
+    if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(end.clientY-start.clientY))turn(dx<0?1:-1);
+    start=null;
+  };
+  const dismiss=()=>dialog.close();
+  window.addEventListener('hashchange',dismiss);
+  dialog.onclose=()=>{
+    window.removeEventListener('hashchange',dismiss);
+    dialog.remove();
+    if(trigger.isConnected)trigger.focus({preventScroll:true});
+  };
+  document.body.append(dialog);
+  turn(0);
+  dialog.showModal();
+}
+
+function quickSearch(){
+  const options=places.map(p=>'<option value="'+p.slug+'">'+esc(venueLabel(p)+' · '+p.address)+'</option>').join('');
+  return resourcePage('Быстрый поиск','Выберите заведение рядом или введите свой запрос. Сравните цены на похожие блюда и проверьте, что гости чаще всего отмечают в отзывах.',
+    '<div class="research-box"><section><label>Наш адрес<select id="research-place">'+options+'</select></label>'+
+    '<h3>Конкуренты рядом</h3><div id="nearby-options"></div><small>Подборка от 22.12.2026 · <a href="#rivals">Сравнение конкурентов →</a></small></section>'+
+    '<section><label>Заведение или запрос<input type="search" id="research-name" maxlength="120" placeholder="Например, завтраки у Комаровки"></label>'+
+    '<label>Что проверить<select id="research-topic"><option>Меню и цены</option><option>Отзывы гостей</option><option>Акции и скидки</option><option>Фото интерьера</option><option value="">Свой запрос</option></select></label>'+
+    '<div class="query-box"><small>Запрос для поиска</small><p id="search-preview"></p><div id="web-links"></div></div>'+
+    '<div id="source-note" aria-live="polite"></div></section></div>');
+}
+function wireResearch(board){
+  const place=board.querySelector('#research-place'),name=board.querySelector('#research-name'),topic=board.querySelector('#research-topic');
+  const choices=board.querySelector('#nearby-options');
+  const rows=()=>localChoices[place.value].rows;
+  function refresh(){
+    const term=name.value.trim();
+    const current=rows().findIndex(r=>r[0]===term);
+    Array.from(choices.children).forEach((btn,i)=>btn.setAttribute('aria-pressed',String(i===current)));
+    const source=board.querySelector('#source-note');
+    const row=rows()[current];
+    source.innerHTML=row?'<p>'+esc(row[2])+'</p>'+out(row[3],'Источник · 22.12.2026'):'';
+    const query=topic.value?[term,'Минск',topic.value].join(' '):term;
+    board.querySelector('#search-preview').textContent=term?query:'Введите название или выберите заведение рядом.';
+    const encoded=encodeURIComponent(query);
+    board.querySelector('#web-links').innerHTML=term?out('https://www.google.com/search?q='+encoded,'Google')+
+      out('https://yandex.by/search/?text='+encoded,'Яндекс'):'';
+  }
+  function changePlace(){
+    choices.innerHTML=rows().map(([title,distance])=>'<button type="button"><b>'+esc(title)+'</b><small>'+esc(distance)+'</small></button>').join('');
+    name.value=rows()[0][0];
+    refresh();
+  }
+  choices.onclick=e=>{
+    const button=e.target.closest('button');
+    if(!button)return;
+    name.value=button.querySelector('b').textContent;
+    refresh();
+  };
+  name.oninput=refresh;
+  topic.onchange=refresh;
+  place.onchange=changePlace;
+  changePlace();
+}
+
 function growthCards(){
   const cards=[
     ['maps','Карты','Из карточки к визиту','Яркие фото зала и блюд, хорошие отзывы гостей и удобный сайт помогут увеличить долю просмотров карточки, которые приводят к маршруту, звонку или переходу на сайт.','Отзывы по адресам','#reviews/all'],
     ['search','SEO · AEO · GEO','Поиск и реклама','Опубликуем меню, цены и ответы на вопросы, чтобы нас находили в поиске и ответах ИИ. Реклама приведёт тех, кто уже выбирает ресторан.','План SEO и ИИ','#reach'],
     ['talk','Threads','Войти в разговор','Проверим, как обсуждения влияют на узнаваемость и заявки. Бот сможет сам отвечать от имени ресторана в ветках «Где поесть в Минске?» и показывать фото зала и блюд.','Пример автоответа','#threads/paris'],
-    ['baker','PAUL','Знакомьтесь, Поль','Один ИИ-пекарь для пяти пекарен. Кудри, юмор и лёгкий французский акцент помогут узнать PAUL с первых секунд ролика.','Реклама PAUL','#ads/paul']
+    ['baker','PAUL','Знакомьтесь, Поль','Один ИИ-пекарь для пяти пекарен. Кудри, юмор и лёгкий французский акцент помогут узнать PAUL с первых секунд ролика.','Реклама PAUL','#ads/paul'],
+    ['research','Конкуренты','Быстрый поиск','Соберите в интернете меню, цены и отзывы о заведениях рядом. Узнайте, за что гости хвалят конкурентов и какие акции стоит попробовать у нас.','Найти конкурента','#research'],
+    ['photos','Фото с ИИ','Создание фото блюд и интерьера','Из снимков зала и блюда делаем один кадр без выезда фотографа. Можно быстро проверить идею для поста или рекламы.','Посмотреть 8 фото','#photos']
   ];
-  return '<section class="growth"><h2>Как привлечь гостей</h2><div class="growth-grid">'+cards.map(([id,label,title,text,cta,url])=>
+  return '<section class="growth" id="growth" tabindex="-1"><h2>Как привлечь гостей</h2><div class="growth-grid">'+cards.map(([id,label,title,text,cta,url])=>
     '<a class="growth-card '+id+'" href="'+url+'"><span class="growth-art"><span>'+(id==='talk'?icon('threads'):'')+label+'</span></span><strong>'+title+'</strong><span class="growth-text">'+text+'</span><span class="growth-action">'+cta+icon('arrow')+'</span></a>'
   ).join('')+'</div></section>';
 }
@@ -171,7 +303,9 @@ function focusIndex(){
     '<nav class="plan-foot" aria-label="Разделы стратегии"><a href="#platforms">Площадки</a><a href="#reels">'+icon('ui-film')+'Reels</a><a href="#ads/paris">Реклама</a><a href="#threads/paris">Threads</a></nav>'+growthCards()+'</section>';
 }
 function focusPage(page,k){
-  if(page==='strategy'&&(!k||k==='all'))return focusIndex();
+  if(page==='growth'||(page==='strategy'&&(!k||k==='all')))return focusIndex();
+  if(page==='photos')return venueGallery();
+  if(page==='research')return quickSearch();
   const back='<a href="#strategy" aria-label="Все бренды">← <span>Все бренды</span></a>';
   if(Object.hasOwn(figures,page)){
     const navigation=Object.entries(figures).map(([id,label])=>'<a href="'+href(id,k)+'"'+(page===id?' aria-current="page"':'')+'>'+label+'</a>').join('');
@@ -192,9 +326,17 @@ function focusPage(page,k){
     '</div></div></div></section>';
 }
 function isFocusPage(page){
-  return Object.hasOwn(figures,page)||['strategy','ads','threads'].includes(page)||(page==='reels'&&!Object.hasOwn(reelIdeas,location.hash.split('/')[2]));
+  return Object.hasOwn(figures,page)||['strategy','ads','threads','growth','photos','research'].includes(page)||(page==='reels'&&!Object.hasOwn(reelIdeas,location.hash.split('/')[2]));
 }
 function wireFocus(board){
+  if(board.querySelector('#research-place'))return wireResearch(board);
+  if(board.querySelector('.venue-grid')){
+    board.onclick=e=>{
+      const shot=e.target.closest('[data-shot]');
+      if(shot)showVenuePhoto(shot);
+    };
+    return;
+  }
   board.addEventListener('input',event=>{
     if(event.target.id==='thread-input')board.querySelector('#thread-result').innerHTML=draftView(event.target.value);
   });

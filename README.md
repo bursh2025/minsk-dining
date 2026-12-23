@@ -6,6 +6,8 @@
 
 У PAUL общие профили Instagram и Threads. Нажмите на строку «Отзывы · 5 точек», чтобы увидеть каждую пекарню отдельно. Кнопка с четырьмя квадратами открывает витрину демосайтов. Закрыть её или диалог карт с клавиатуры можно через Esc.
 
+В блоке [«Как привлечь гостей»](https://bursh2025.github.io/minsk-dining/#growth) есть два инструмента. [«Быстрый поиск»](https://bursh2025.github.io/minsk-dining/#research) подставляет в запрос Google или Яндекса конкурента из `localChoices` в `rivals.js`. Результаты открываются по нажатию. [Галерея](https://bursh2025.github.io/minsk-dining/#photos) показывает восемь ИИ-иллюстраций по адресам. Подписи хранятся в `venuePhotos` в `priorities.js`, превью WebP и JPG для скачивания в `images/dining/`. Имена файлов соответствуют адресам из `projects.js`. Листайте свайпом или стрелками, Esc закроет кадр.
+
 | Раздел | Что видно | Где обновлять |
 |---|---|---|
 | [Стратегия](https://bursh2025.github.io/minsk-dining/#strategy) | Подписчики и отзывы по площадкам, примеры Reels, реклама и демонстрация Threads | `priorities.js`, `priorities.css`, `dashboard.js`, `counts.js`, `threads-draft.js`, `playbook.js` |

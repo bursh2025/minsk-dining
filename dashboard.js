@@ -2,7 +2,7 @@
 
 const root = document.querySelector('#report');
 const routes = {strategy:'Стратегия', reach:'SEO и ИИ', rivals:'Конкуренты', prices:'Цены'};
-const otherViews = {ads:'strategy', threads:'strategy', plan:'reach', tips:'reach', visibility:'reach', reviews:'strategy', media:'strategy',
+const otherViews = {photos:'strategy', research:'strategy', growth:'strategy', ads:'strategy', threads:'strategy', plan:'reach', tips:'reach', visibility:'reach', reviews:'strategy', media:'strategy',
   platforms:'strategy', reels:'strategy', ideas:'strategy', prompt:'strategy', content:'strategy', method:'strategy'};
 const brands = Object.fromEntries(projects.map(b=>[b.scene,b]));
 const places = projects.flatMap(brand=>brand.locations.map(p=>({
@@ -515,6 +515,7 @@ function draw(){
   document.querySelector('.gallery-link').hidden=sites;
   const stamp=document.querySelector('#stamp');
   const day=page==='platforms'?goalDate:
+    page==='photos'?'2026-12-23':page==='growth'?measurementDay():
     (page==='strategy'&&(!k||k==='all'))||page==='reviews'||page==='media'?measurementDay():reportDate;
   stamp.textContent=sites?'Демоверсии':day?dateText(day):'';
   stamp.dateTime=day||'';
@@ -556,6 +557,7 @@ function jump(target){
 function followLink(){
   const [page,k]=route();
   if(page==='sites')return;
+  if(page==='growth'){jump(document.getElementById('growth'));return}
   if(isFocusPage(page)){
     window.scrollTo(0,0);
     if(page==='reviews'&&k.startsWith('paul-'))jump(document.getElementById('reviews-'+k));
