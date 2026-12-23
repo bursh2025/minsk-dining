@@ -502,7 +502,7 @@ test('film links preserve each PAUL clue and its own metric without changing oth
 test('strategy cards use current profile precision and exact review counters for each brand',()=>{
   const front=run("focusPage('strategy','')");
   assert.equal(front.match(/class="brand-stop"/g).length,4);
-  assert.doesNotMatch(front,/<table|ad-mock|<textarea|Сценарии|Акцент/);
+  assert.doesNotMatch(front,/<table class="numbers|ad-mock|<textarea|Сценарии|Акцент/);
   assert.ok(front.includes('#platforms'));
   for(const key of brands){
     const summary=run("brandSummary('"+key+"',measurementDay())");
@@ -585,4 +585,11 @@ test('ad campaigns offer only a downloadable still',()=>{
     context.location.hash='#ads/paris/constructor';
     assert.equal(run('parisCampaign()'),'gift');
   }finally{context.location.hash=old}
+});
+
+test('Paris compares full November totals with full October totals',()=>{
+  const front=run('focusIndex()');
+  for(const delta of ['−10,6%','−16,1%','−40,7%','−20,1%'])assert.ok(front.includes(delta));
+  assert.equal(run('monthChange(0,5)'),'—');
+  assert.equal(run('monthChange(20,21)'),'+5,0%');
 });

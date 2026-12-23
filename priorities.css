@@ -272,15 +272,16 @@
 .paris-month { margin-top:18px; padding:16px 20px; background:white; border:1px solid var(--rule); border-radius:18px; display:grid; grid-template-columns:1fr 4fr; gap:12px; font-size:14px; color:var(--muted); }
 .paris-month header { display:grid; align-content:center; color:var(--violet); font-weight:700; }
 .paris-month strong { font:700 26px/1.15 var(--serif); color:var(--ink); }
-.paris-month dl { display:grid; grid-template-columns:repeat(4,1fr); margin:0; }
-.paris-month dl div { border-left:1px solid var(--rule); padding-left:1.2vw; }
-.paris-month dd { margin:3px 0 0; color:var(--ink); font-size:22px; font-weight:800; }
-.paris-month dd span { color:#b63832; font-size:14px; margin-left:5px; }
+.paris-month table { width:100%; border-collapse:collapse; text-align:right; font-variant-numeric:tabular-nums; }
+.paris-month th,.paris-month td { padding:5px 8px; }
+.paris-month th:first-child { text-align:left; }
+.paris-month tbody tr { border-top:1px solid var(--rule); }
+.paris-month td { color:var(--ink); font-weight:750; white-space:nowrap; }
+.paris-month td.down { color:#b63832; }
 .paris-month small { grid-column:1/-1; font-size:12px; }
 @media(max-width:980px){
- .paris-month { grid-template-columns:1fr; padding:12px; font-size:13px; }
+ .paris-month { grid-template-columns:minmax(0,1fr); padding:10px; font-size:clamp(11px,3.2vw,14px); }
  .paris-month header { display:flex; align-items:center; justify-content:space-between; }
- .paris-month dl { grid-template-columns:1fr 1fr; gap:10px; }
- .paris-month dl div { padding-left:7px; }
- .paris-month dd { font-size:19px; }
+ .paris-month strong { font-size:clamp(20px,5.8vw,26px); }
+ .paris-month th,.paris-month td { padding:6px 2px; }
 }

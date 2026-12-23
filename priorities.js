@@ -132,21 +132,27 @@ function brandSummary(key,day){
     '<a class="stat-block feedback" href="#reviews/'+key+'"><span class="stat-label">Отзывы'+
     (key==='paul'?'<span> · 5 точек</span>':'')+when(stats?.day)+'<b>'+total(stats?.sum)+'</b></span>'+reviews+'</a><div class="check-value"><span>Средний чек</span><b>от '+yandexCheckFrom[key]+' Br</b></div></section>';
 }
-function parisNovember(){
+function monthChange(previous,current){
+  if(!knownCount(previous)||!previous||!knownCount(current))return '—';
+  const delta=(current-previous)*100/previous;
+  return (delta<0?'−':delta>0?'+':'')+Math.abs(delta).toFixed(1).replace('.',',')+'%';
+}
+function parisMonths(){
   const metrics=[
-    ['Переходы в профиль',18274,8],['Построено маршрутов',716,11],
-    ['Нажатия «Позвонить»',124,40],['Переходы на сайт',254,18]
+    ['Переходы в профиль',20444,18274],['Построено маршрутов',853,716],
+    ['Нажатия «Позвонить»',209,124],['Переходы на сайт',318,254]
   ];
-  return '<section class="paris-month" aria-label="Café de Paris за ноябрь 2026">'+
-    '<header><strong>Café de Paris</strong>Ноябрь 2026</header><dl>'+
-    metrics.map(([label,value,drop])=>'<div><dt>'+label+'</dt><dd>'+number(value)+' <span>−'+drop+'%</span></dd></div>').join('')+
-    '</dl><small>Источник — снимок статистики профиля компании за 01–30.11.2026. Данные могут быть неполными. Маршруты и нажатия не подтверждают визиты.</small></section>';
+  return '<section class="paris-month" aria-label="Café de Paris за октябрь и ноябрь 2026">'+
+    '<header><strong>Café de Paris</strong>Ноябрь к октябрю · 2026</header>'+
+    '<table><thead><tr><th>Показатель</th><th>Октябрь</th><th>Ноябрь</th><th>Изм.</th></tr></thead><tbody>'+
+    metrics.map(([label,oct,nov])=>'<tr><th scope="row">'+label+'</th><td>'+number(oct)+'</td><td>'+number(nov)+'</td><td class="'+(nov<oct?'down':'')+'">'+monthChange(oct,nov)+'</td></tr>').join('')+
+    '</tbody></table><small>Источник — снимки статистики профиля компании. Сравниваем итоги за 1–30 ноября с 1–31 октября. Данные могут быть неполными. Маршруты и нажатия не подтверждают визиты.</small></section>';
 }
 function focusIndex(){
   const day=measurementDay();
   const partial=countersFor(weekly,places)?.sum;
   return '<section class="plan-board overview-plan"><h2>Подписчики и отзывы</h2>'+
-    '<div class="brand-path">'+order.map(key=>brandSummary(key,day)).join('')+'</div>'+parisNovember()+
+    '<div class="brand-path">'+order.map(key=>brandSummary(key,day)).join('')+'</div>'+parisMonths()+
     '<p class="stat-note">'+(day?'Замер '+dateText(day)+'. ':'')+'Google включает оценки без текста.'+
     (partial?.seen&&partial.seen<partial.capacity?' * Неполные данные.':'')+' Чек · Яндекс Карты, 23.12.2026. У PAUL общие соцсети и чек одной точки.</p>'+
     '<nav class="plan-foot" aria-label="Разделы стратегии"><a href="#platforms">Площадки</a><a href="#reels">'+icon('ui-film')+'Reels</a><a href="#ads/paris">Реклама</a><a href="#threads/paris">Threads</a></nav></section>';
