@@ -103,7 +103,7 @@ function draftView(input){
     '<button type="button" class="plan-cta" data-plan-copy="thread-copy">Копировать ответ</button>';
 }
 function threadPlan(){
-  return '<h3>Где поесть в Минске?</h3><p>Проверьте, как помощник выберет ответ. Пример работает локально. Публикация в Threads отключена.</p>'+
+  return '<h3>Где поесть в Минске?</h3><p>Измените текст ветки. Бот автоматически подберёт ответ и фото или пропустит запрос. Это демонстрация без публикации в Threads.</p>'+
     '<label>Текст поста<textarea id="thread-input" maxlength="1200" rows="2">'+esc(parisThreads.sample)+'</textarea></label>'+
     '<div id="thread-result" aria-live="polite">'+draftView(parisThreads.sample)+'</div><p class="plan-note">Перед ответом сверить запрос, актуальность фотографий и подачу. Фото из материалов ресторана.</p>';
 }
@@ -150,6 +150,17 @@ function parisMonths(){
     '<br>Гость искал Café de Paris, а попадал на список пекарен PAUL. Меню и бронь приходилось искать заново. Лучше вести сразу на страницу ресторана с меню и кнопкой «Забронировать».</p>'+
     '<small>Источник — снимки статистики профиля компании. Сравниваем итоги за 1–30 ноября с 1–31 октября. Данные могут быть неполными. Маршруты и нажатия не подтверждают визиты.</small></section>';
 }
+function growthCards(){
+  const cards=[
+    ['maps','Карты','Из карточки к визиту','Яркие фото зала и блюд, хорошие отзывы гостей и удобный сайт помогут увеличить долю просмотров карточки, которые приводят к маршруту, звонку или переходу на сайт.','Отзывы по адресам','#reviews/all'],
+    ['search','SEO · AEO · GEO','Поиск и реклама','Опубликуем меню, цены и ответы на вопросы, чтобы нас находили в поиске и ответах ИИ. Реклама приведёт тех, кто уже выбирает ресторан.','План SEO и ИИ','#reach'],
+    ['talk','Threads','Войти в разговор','Проверим, как обсуждения влияют на узнаваемость и заявки. Бот сможет сам отвечать от имени ресторана в ветках «Где поесть в Минске?» и показывать фото зала и блюд.','Пример автоответа','#threads/paris'],
+    ['baker','PAUL','Знакомьтесь, Поль','Один ИИ-пекарь для пяти пекарен. Кудри, юмор и лёгкий французский акцент помогут узнать PAUL с первых секунд ролика.','Реклама PAUL','#ads/paul']
+  ];
+  return '<section class="growth"><h2>Как привлечь гостей</h2><div class="growth-grid">'+cards.map(([id,label,title,text,cta,url])=>
+    '<a class="growth-card '+id+'" href="'+url+'"><span class="growth-art"><span>'+label+'</span></span><strong>'+title+'</strong><span class="growth-text">'+text+'</span><span class="growth-action">'+cta+icon('arrow')+'</span></a>'
+  ).join('')+'</div></section>';
+}
 function focusIndex(){
   const day=measurementDay();
   const partial=countersFor(weekly,places)?.sum;
@@ -157,7 +168,7 @@ function focusIndex(){
     '<div class="brand-path">'+order.map(key=>brandSummary(key,day)).join('')+'</div>'+parisMonths()+
     '<p class="stat-note">'+(day?'Замер '+dateText(day)+'. ':'')+'Google включает оценки без текста.'+
     (partial?.seen&&partial.seen<partial.capacity?' * Неполные данные.':'')+' Чек · Яндекс Карты, 23.12.2026. У PAUL общие соцсети и чек одной точки.</p>'+
-    '<nav class="plan-foot" aria-label="Разделы стратегии"><a href="#platforms">Площадки</a><a href="#reels">'+icon('ui-film')+'Reels</a><a href="#ads/paris">Реклама</a><a href="#threads/paris">Threads</a></nav></section>';
+    '<nav class="plan-foot" aria-label="Разделы стратегии"><a href="#platforms">Площадки</a><a href="#reels">'+icon('ui-film')+'Reels</a><a href="#ads/paris">Реклама</a><a href="#threads/paris">Threads</a></nav>'+growthCards()+'</section>';
 }
 function focusPage(page,k){
   if(page==='strategy'&&(!k||k==='all'))return focusIndex();

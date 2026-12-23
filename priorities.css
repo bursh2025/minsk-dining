@@ -287,3 +287,21 @@
 }
 
 .paris-month .former-site { grid-column:1/-1; padding:10px 14px; background:#f3f2ff; border-radius:12px; color:var(--ink); font-size:clamp(13px,1vw,16px); line-height:1.5; }
+
+.growth { margin:28px 0; }
+#report .growth h2 { font-size:clamp(24px,2.4vw,36px); margin:0 0 18px; text-align:left; }
+.growth-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; }
+#report .growth-card { display:flex; flex-direction:column; background:white; border:1px solid var(--rule); border-radius:20px; overflow:hidden; color:var(--ink); text-decoration:none; }
+.growth-art { display:flex; padding:12px; align-items:start; aspect-ratio:2; background:center/cover; }
+.maps .growth-art { background-image:url(images/growth/maps.svg); }
+.search .growth-art { background-image:url(images/growth/search.svg); }
+.talk .growth-art { background-image:url(images/growth/talk.svg); }
+.baker .growth-art { background-image:url(images/concepts/paul.webp); background-position:center 25%; }
+.growth-art span { font-size:12px; background:#1b193de8; color:white; padding:5px 10px; border-radius:18px; }
+.growth-card strong { padding:18px 18px 7px; font-size:clamp(18px,1.42vw,24px); letter-spacing:-.04em; }
+.growth-text { font-size:15px; font-weight:500; color:var(--muted); padding:0 18px 18px; line-height:1.5; }
+.growth-action { margin-top:auto; padding:13px 18px; border-top:1px solid var(--rule); color:var(--primary); display:flex; align-items:center; justify-content:space-between; font-size:14px; }
+.growth-action svg { width:18px; height:18px; }
+#report .growth-card:is(:hover,:focus-visible) { box-shadow:0 0 0 2px var(--primary); }
+@media(max-width:1050px){.growth-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }}
+@media(max-width:610px){.growth-grid { grid-template-columns:1fr; }.growth-card strong { font-size:21px; }}
