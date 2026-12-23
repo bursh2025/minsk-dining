@@ -499,20 +499,61 @@ test('film links preserve each PAUL clue and its own metric without changing oth
   }finally{context.location.hash=old}
 });
 
-test('the first strategy screen has four choices, with details on separate routes',()=>{
+test('strategy cards use current profile precision and exact review counters for each brand',()=>{
   const front=run("focusPage('strategy','')");
   assert.equal(front.match(/class="brand-stop"/g).length,4);
-  assert.doesNotMatch(front,/<table|ad-mock|<textarea/);
+  assert.doesNotMatch(front,/<table|ad-mock|<textarea|Сценарии|Акцент/);
+  assert.ok(front.includes('#platforms'));
+  for(const key of brands){
+    const summary=run("brandSummary('"+key+"',measurementDay())");
+    for(const page of ['strategy','reviews','media'])assert.ok(summary.includes('#'+page+'/'+key));
+    const stats=countersFor(archive,scope(key));
+    for(const type of ['instagram','threads']){
+      assert.ok(summary.includes(profile({scene:key},type).text));
+    }
+    for(const s of [stats.sum,...stats.platforms]){
+      if(s.name)assert.ok(summary.includes(s.name));
+      const value=run('count('+s.total+')')+(s.seen&&s.seen<s.capacity?'*':'');
+      assert.ok(summary.includes('<b>'+value+'</b>'),key+' '+value);
+    }
+    assert.ok(summary.includes('от '+({paris:90,milano:45,michel:30,paul:15})[key]+' Br'));
+    assert.ok(front.includes(summary));
+  }
+  assert.equal((front.match(/5 точек/g)||[]).length,1);
+});
+
+test('missing data remains unknown, stale counters are dated and partial totals marked',()=>{
+  try{
+    run('market={};weekly={}');
+    assert.doesNotMatch(run('focusIndex()'),/undefined|NaN|<b>0/);
+    run("weekly={'2026-12-10':{[scope('paul')[0].id]:{reviews:12, votes:98}},'2026-12-17':{[scope('paris')[0].id]:{googleCount:0}}}");
+    const front=run('focusIndex()');
+    assert.match(front,/12\*<\/b>/);
+    assert.match(front,/10\.12\.2026/);
+    assert.match(front,/17\.12\.2026/);
+    assert.match(front,/<b>0\*<\/b>/);
+    assert.doesNotMatch(front,/>98/);
+  }finally{run('weekly=archive;market=data')}
+});
+
+test('brand links open credited video previews without a timed script',()=>{
   const clips=[];
-  for(const key of ['paris','milano','michel','paul']){
-    assert.ok(front.includes('#strategy/'+key));
-    assert.ok(run("focusPage('strategy','"+key+"')").includes(playbook[key].goal));
+  for(const key of brands){
     const film=run("focusPage('reels','"+key+"')");
-    clips.push(...film.matchAll(/instagram\.com\/p\/([A-Za-z0-9_-]+)\//g));
+    assert.equal(run("focusPage('strategy','"+key+"')"),film);
+    assert.doesNotMatch(film,/Акцент|<ol|<video|промпт|\d+–\d+ с/);
+    assert.doesNotMatch(film,/Наш ролик|data-media|mp4/);
+    const links=[...film.matchAll(/(?:instagram\.com\/p\/|youtube\.com\/watch\?v=)([\w-]+)/g)];
+    assert.equal(links.length,{paris:1,milano:3,michel:2,paul:2}[key]);
+    for(const [,id] of links){
+      const cover='images/references/'+id+'.jpg';
+      assert.ok(film.includes(cover));
+      assert.equal(readFileSync(cover).readUInt16BE(),0xffd8);
+      clips.push(id);
+    }
     assert.ok(run("focusPage('ads','"+key+"')").includes(key==='paris'?'Яндекс Директ':'Meta Ads'));
   }
-  assert.equal(new Set(clips.map(m=>m[1])).size,6);
-  for(const item of scope('paul'))assert.ok(run("bakerPrompt('"+item.slug+"')").includes(item.address));
+  assert.equal(new Set(clips).size,8);
   assert.equal(run("Object.keys(paidSearch).length"),3);
   assert.equal(run("parisThreads.draft('Где поесть в Минске?').photos.length"),2);
   assert.ok(run("parisThreads.draft('Где поесть в Бресте?').skip"));
@@ -527,7 +568,7 @@ test('the Pages build includes every local script and style used by the report',
   for(const [,name] of assets)assert.ok(files.includes(name),name);
 });
 
-test('ad campaigns pair six local posters and clips without loading media on entry',()=>{
+test('ad campaigns offer only a downloadable still',()=>{
   const old=context.location.hash;
   try{
     for(const id of ['gift','hall','catering','milano','michel','paul']){
@@ -535,15 +576,11 @@ test('ad campaigns pair six local posters and clips without loading media on ent
       context.location.hash=isParis?'#ads/paris/'+id:'#ads/'+id;
       const markup=run('focusPage(...route())');
       assert.doesNotMatch(markup,/<video/);
-      assert.match(markup,/data-kind="film"/);
+      assert.doesNotMatch(markup,/data-kind="film"|mp4|Ролик/);
       assert.match(markup,/data-kind="image"/);
-      for(const suffix of ['.jpg','-cover.jpg','.mp4']){
-        const file='images/ads/'+id+suffix;
-        assert.ok(markup.includes(file),file);
-        const data=readFileSync(file);
-        if(suffix==='.mp4')assert.equal(data.toString('ascii',4,8),'ftyp');
-        else assert.equal(data.readUInt16BE(),0xffd8);
-      }
+      const file='images/ads/'+id+'.jpg';
+      assert.ok(markup.includes(file),file);
+      assert.equal(readFileSync(file).readUInt16BE(),0xffd8);
     }
     context.location.hash='#ads/paris/constructor';
     assert.equal(run('parisCampaign()'),'gift');

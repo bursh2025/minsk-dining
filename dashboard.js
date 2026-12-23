@@ -248,7 +248,7 @@ function reviewPage(k){
 function audienceTable(){
   const rows=order.map(key=>{
     const b=brands[key];
-    return '<tr><th scope="row">'+esc(b.name)+'</th>'+['instagram','threads'].map(type=>{
+    return '<tr id="media-'+key+'"><th scope="row">'+esc(b.name)+'</th>'+['instagram','threads'].map(type=>{
       const m=profile(b,type);
       return '<td>'+out(socialUrl(b,type),m.text)+' <span class="delta">'+m.delta+'</span><small>'+dateText(m.day)+'</small></td>';
     }).join('')+'</tr>';
@@ -265,7 +265,7 @@ function platformPyramid(){
     '<p>Чтобы проверить оценку, зададим этот вопрос в каждом заведении. Один гость — один ответ.</p></div>'+
     '<ol class="pyramid" aria-label="Приоритет площадок от большего к меньшему">'+levels+'</ol></div></section>';
 }
-// Historical links can still open the tables. The ordinary strategy view keeps them hidden.
+// The summary links to these tables. Legacy routes reuse them in the long report.
 function archivedTables(){
   const stats=countersFor(weekly,places);
   const reviewOrder=[...order,...scope('paul').map(p=>p.slug)];
@@ -514,7 +514,8 @@ function draw(){
   document.querySelector('.tabs').hidden=sites;
   document.querySelector('.gallery-link').hidden=sites;
   const stamp=document.querySelector('#stamp');
-  const day=reportDate;
+  const day=page==='platforms'?goalDate:
+    (page==='strategy'&&(!k||k==='all'))||page==='reviews'||page==='media'?measurementDay():reportDate;
   stamp.textContent=sites?'Демоверсии':day?dateText(day):'';
   stamp.dateTime=day||'';
   document.body.dataset.screen=sites?'gallery':'overview';
@@ -530,7 +531,11 @@ function draw(){
     if(!collection.querySelector('article'))projects.forEach(render);
   }else if(isFocusPage(page)){
     root.innerHTML=focusPage(page,k);
-    wireFocus(root.firstElementChild);
+    if(Object.hasOwn(figures,page)){
+      showArchive(page);
+      const rowKey=page==='media'?selectedBrand(k)?.scene:k;
+      if(k&&k!=='all')document.getElementById(page+'-'+rowKey)?.setAttribute('aria-current','true');
+    }else wireFocus(root.firstElementChild);
   }else{
     root.innerHTML=overview(tab,paulKey);
     showArchive(page);
@@ -551,7 +556,11 @@ function jump(target){
 function followLink(){
   const [page,k]=route();
   if(page==='sites')return;
-  if(isFocusPage(page)){window.scrollTo(0,0);return}
+  if(isFocusPage(page)){
+    window.scrollTo(0,0);
+    if(page==='reviews'&&k.startsWith('paul-'))jump(document.getElementById('reviews-'+k));
+    return;
+  }
   showArchive(page);
   const sub=k||'all';
   if(page==='reels')setReel(reelKey(),document.getElementById('place').value);
@@ -644,7 +653,7 @@ root.addEventListener('change',event=>{
   if(!['place','story-place','reel-place'].includes(id))return;
   const tab=activeTab(route()[0]);
   const before=event.target.getBoundingClientRect().top;
-  const hash=event.target.closest('.plan-board')?href(route()[0],event.target.value):id==='reel-place'?reelHash(event.target.value,'paul'):tab==='prices'?priceHash(event.target.value,byWeight()):href(id==='story-place'?'ideas':tab,event.target.value);
+  const hash=id==='reel-place'?reelHash(event.target.value,'paul'):tab==='prices'?priceHash(event.target.value,byWeight()):href(id==='story-place'?'ideas':tab,event.target.value);
   history.replaceState(null,'',hash);
   draw();
   const picker=document.getElementById(id);
