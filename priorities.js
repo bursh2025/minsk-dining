@@ -158,7 +158,7 @@ function growthCards(){
     ['baker','PAUL','Знакомьтесь, Поль','Один ИИ-пекарь для пяти пекарен. Кудри, юмор и лёгкий французский акцент помогут узнать PAUL с первых секунд ролика.','Реклама PAUL','#ads/paul']
   ];
   return '<section class="growth"><h2>Как привлечь гостей</h2><div class="growth-grid">'+cards.map(([id,label,title,text,cta,url])=>
-    '<a class="growth-card '+id+'" href="'+url+'"><span class="growth-art"><span>'+label+'</span></span><strong>'+title+'</strong><span class="growth-text">'+text+'</span><span class="growth-action">'+cta+icon('arrow')+'</span></a>'
+    '<a class="growth-card '+id+'" href="'+url+'"><span class="growth-art"><span>'+(id==='talk'?icon('threads'):'')+label+'</span></span><strong>'+title+'</strong><span class="growth-text">'+text+'</span><span class="growth-action">'+cta+icon('arrow')+'</span></a>'
   ).join('')+'</div></section>';
 }
 function focusIndex(){

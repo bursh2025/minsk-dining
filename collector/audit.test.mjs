@@ -499,6 +499,19 @@ test('film links preserve each PAUL clue and its own metric without changing oth
   }finally{context.location.hash=old}
 });
 
+test('guest acquisition cards have local covers, live destinations and the Threads mark',()=>{
+  const html=run('growthCards()');
+  const css=read('priorities.css');
+  for(const [key,dest] of Object.entries({maps:'#reviews/all',search:'#reach',talk:'#threads/paris',baker:'#ads/paul'})){
+    assert.ok(html.includes('class="growth-card '+key+'" href="'+dest+'"'));
+    const cover=key==='baker'?'images/concepts/paul.webp':'images/growth/'+key+'.webp';
+    assert.ok(css.includes('url('+cover+')'));
+    assert.equal(readFileSync(cover).toString('ascii',8,12),'WEBP');
+  }
+  assert.ok(html.includes('href="#threads"'));
+  assert.ok(read('index.html').includes('id="threads"'));
+});
+
 test('strategy cards use current profile precision and exact review counters for each brand',()=>{
   const front=run("focusPage('strategy','')");
   assert.equal(front.match(/class="brand-stop"/g).length,4);
