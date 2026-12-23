@@ -218,6 +218,13 @@ function showVenuePhoto(trigger){
   };
   let start;
   picture.ontouchstart=e=>{start=e.touches.length===1?e.touches[0]:null};
+  // Consume horizontal swipes so a fling cannot swallow the next button tap.
+  picture.addEventListener('touchmove',e=>{
+    if(!start||e.touches.length!==1||!e.cancelable)return;
+    const dx=Math.abs(e.touches[0].clientX-start.clientX);
+    if(dx>6&&dx>Math.abs(e.touches[0].clientY-start.clientY))e.preventDefault();
+  },{passive:false});
+  picture.ontouchcancel=()=>{start=null};
   picture.ontouchend=e=>{
     if(!start)return;
     const end=e.changedTouches[0], dx=end.clientX-start.clientX;
