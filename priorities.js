@@ -146,7 +146,9 @@ function parisMonths(){
     '<header><strong>Café de Paris</strong>Ноябрь к октябрю · 2026</header>'+
     '<table><thead><tr><th>Показатель</th><th>Октябрь</th><th>Ноябрь</th><th>Изм.</th></tr></thead><tbody>'+
     metrics.map(([label,oct,nov])=>'<tr><th scope="row">'+label+'</th><td>'+number(oct)+'</td><td>'+number(nov)+'</td><td class="'+(nov<oct?'down':'')+'">'+monthChange(oct,nov)+'</td></tr>').join('')+
-    '</tbody></table><small>Источник — снимки статистики профиля компании. Сравниваем итоги за 1–30 ноября с 1–31 октября. Данные могут быть неполными. Маршруты и нажатия не подтверждают визиты.</small></section>';
+    '</tbody></table><p class="former-site"><strong>Прежняя ссылка в профиле · </strong>'+out('https://uhg.by/','uhg.by')+
+    '<br>Гость искал Café de Paris, а попадал на список пекарен PAUL. Меню и бронь приходилось искать заново. Лучше вести сразу на страницу ресторана с меню и кнопкой «Забронировать».</p>'+
+    '<small>Источник — снимки статистики профиля компании. Сравниваем итоги за 1–30 ноября с 1–31 октября. Данные могут быть неполными. Маршруты и нажатия не подтверждают визиты.</small></section>';
 }
 function focusIndex(){
   const day=measurementDay();

@@ -285,3 +285,5 @@
  .paris-month strong { font-size:clamp(20px,5.8vw,26px); }
  .paris-month th,.paris-month td { padding:6px 2px; }
 }
+
+.paris-month .former-site { grid-column:1/-1; padding:10px 14px; background:#f3f2ff; border-radius:12px; color:var(--ink); font-size:clamp(13px,1vw,16px); line-height:1.5; }
